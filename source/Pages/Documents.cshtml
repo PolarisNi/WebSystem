@@ -1,0 +1,291 @@
+@page
+@model DocumentsModel
+@{
+    ViewData["Title"] = "表格";
+    var currentUser = User.ToCurrentUser()!;
+    var hasAdvancedFilter = !string.IsNullOrWhiteSpace(Model.Creator)
+        || !string.IsNullOrWhiteSpace(Model.Tag)
+        || Model.From.HasValue
+        || Model.To.HasValue;
+    var hasAnyFilter = hasAdvancedFilter || !string.IsNullOrWhiteSpace(Model.Q);
+    var totalCount = Model.Documents.Count;
+    var mineCount = Model.Documents.Count(doc =>
+        doc.CreatedBy == currentUser.Id
+        || (doc.Editors?.Any(e => e.UserId == currentUser.Id) ?? false));
+    var editableCount = Model.Documents.Count(doc => doc.CanEdit);
+    var readonlyCount = totalCount - editableCount;
+}
+
+<div class="x-column wide-column docs-home-column">
+    <div class="sticky-bar docs-sticky-bar">
+        <div class="docs-header-main">
+            <h1>表格</h1>
+            <div class="docs-filter-pills" role="tablist" aria-label="表格快捷筛选" data-doc-filter-bar>
+                <button type="button" role="tab" aria-selected="true" class="forum-filter-pill active" data-doc-filter="all">
+                    <span>全部</span>
+                    <em>@totalCount</em>
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="forum-filter-pill" data-doc-filter="mine">
+                    <span>我参与的</span>
+                    <em>@mineCount</em>
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="forum-filter-pill" data-doc-filter="edit">
+                    <span>可编辑</span>
+                    <em>@editableCount</em>
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="forum-filter-pill" data-doc-filter="readonly">
+                    <span>只读</span>
+                    <em>@readonlyCount</em>
+                </button>
+            </div>
+        </div>
+        <div class="docs-header-actions">
+            <div class="docs-view-switch" role="group" aria-label="视图切换" data-doc-view-switch>
+                <button type="button" class="active" data-doc-view="grid" aria-pressed="true">卡片</button>
+                <button type="button" data-doc-view="list" aria-pressed="false">列表</button>
+            </div>
+            <button type="button" class="docs-create-trigger" data-doc-create-open>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                <span>新建表格</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="docs-canvas">
+        <section class="docs-search-card">
+            <form method="get" class="docs-filter-form" data-document-filter>
+                <div class="docs-search-row">
+                    <label class="docs-search-input-wrap">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
+                        <input name="q" value="@Model.Q" placeholder="搜索表格名称..." aria-label="搜索表格名称" />
+                    </label>
+                    <button type="submit" class="docs-search-submit">搜索</button>
+                    <button type="button"
+                            class="docs-adv-toggle @(hasAdvancedFilter ? "active" : "")"
+                            data-doc-adv-toggle
+                            aria-expanded="@(hasAdvancedFilter ? "true" : "false")">
+                        <span>高级筛选</span>
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg>
+                    </button>
+                    @if (hasAnyFilter)
+                    {
+                        <a class="docs-search-reset" asp-page="/Documents">重置</a>
+                    }
+                </div>
+
+                <div class="docs-adv-panel" data-doc-adv-panel hidden="@(!hasAdvancedFilter)">
+                    <label class="docs-adv-field">
+                        <span>创建者</span>
+                        <select name="creator" aria-label="创建者">
+                            <option value="">全部创建者</option>
+                            @foreach (var creator in Model.AvailableCreators)
+                            {
+                                var selected = string.Equals(Model.Creator?.Trim(), creator, StringComparison.OrdinalIgnoreCase);
+                                <option value="@creator" selected="@selected">@creator</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="docs-adv-field">
+                        <span>时间段</span>
+                        <div class="docs-date-range">
+                            <input name="from" value="@Model.From?.ToString("yyyy-MM-dd")" type="date" aria-label="开始日期" data-date-from />
+                            <span class="docs-date-sep">至</span>
+                            <input name="to" value="@Model.To?.ToString("yyyy-MM-dd")" type="date" aria-label="结束日期" data-date-to />
+                        </div>
+                    </div>
+                    <label class="docs-adv-field">
+                        <span>标签名称</span>
+                        <select name="tag" aria-label="标签名称">
+                            <option value="">全部标签</option>
+                            @foreach (var tag in Model.AvailableTags)
+                            {
+                                var selected = string.Equals(Model.Tag?.Trim(), tag, StringComparison.OrdinalIgnoreCase);
+                                <option value="@tag" selected="@selected"># @tag</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+            </form>
+            @if (!string.IsNullOrWhiteSpace(Model.FilterMessage))
+            {
+                <div class="message danger document-filter-message">@Model.FilterMessage</div>
+            }
+        </section>
+
+        @if (Model.Documents.Count == 0)
+        {
+            <section class="empty-state docs-empty-card">
+                <strong>@(hasAnyFilter ? "未找到符合条件的在线表格" : "还没有在线表格")</strong>
+                <p>@(hasAnyFilter ? "请尝试更换关键词或清除筛选条件后重试。" : "点击右上角「新建表格」创建第一份团队协作表格。")</p>
+                <div class="docs-empty-actions">
+                    @if (hasAnyFilter)
+                    {
+                        <a class="button ghost" asp-page="/Documents">查看全部表格</a>
+                    }
+                    <button type="button" class="docs-create-trigger" data-doc-create-open>新建表格</button>
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="docs-collection" data-docs-collection data-view-mode="grid">
+                <div class="docs-list-header" aria-hidden="true">
+                    <span>表格名称与标签</span>
+                    <span>参与编辑人员</span>
+                    <span>权限</span>
+                    <span>最近更新</span>
+                    <span class="is-right">操作</span>
+                </div>
+
+                <div class="docs-items">
+                    @foreach (var document in Model.Documents)
+                    {
+                        var tags = (document.Tags ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                        var editors = document.Editors is { Count: > 0 }
+                            ? document.Editors
+                            : [new WebSystem.Services.DocumentEditorBadge(document.CreatedBy, "", document.Creator, 215, true)];
+                        var isMine = document.CreatedBy == currentUser.Id || editors.Any(e => e.UserId == currentUser.Id);
+                        var visibleEditors = editors.Take(5).ToList();
+                        var overflowCount = Math.Max(0, editors.Count - visibleEditors.Count);
+                        var previewNames = string.Join("、", editors.Take(3).Select(e => e.DisplayName)) + (editors.Count > 3 ? " 等" : "");
+
+                        <article class="doc-workspace-card"
+                                 data-doc-card
+                                 data-can-edit="@(document.CanEdit ? "true" : "false")"
+                                 data-mine="@(isMine ? "true" : "false")">
+                            <div class="doc-card-top">
+                                <a class="doc-card-title-group" asp-page="/Document" asp-route-id="@document.Id">
+                                    <span class="doc-sheet-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M3 10h18" /><path d="M9 4v16" /></svg>
+                                    </span>
+                                    <span class="doc-card-title-text">
+                                        <h2>@document.Title</h2>
+                                        <span class="doc-card-sub">@document.Creator · @document.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd") 创建</span>
+                                    </span>
+                                </a>
+
+                                <div class="doc-card-quick-actions">
+                                    <a class="doc-action-pill" href="/documents/@document.Id/export" title="导出 Excel">导出</a>
+                                    @if (document.CanDelete)
+                                    {
+                                        <form method="post"
+                                              asp-page-handler="Delete"
+                                              asp-route-id="@document.Id"
+                                              class="doc-delete-form"
+                                              data-confirm-title="确认删除这个表格？"
+                                              data-confirm="删除表格「@document.Title」后，其中的全部单元格内容与协作者权限将被永久移除，此操作无法恢复。">
+                                            <button type="submit" class="doc-action-pill is-danger" title="删除表格">删除</button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="doc-card-tags">
+                                @if (tags.Length > 0)
+                                {
+                                    @foreach (var tag in tags)
+                                    {
+                                        var activeTag = string.Equals(Model.Tag?.Trim(), tag, StringComparison.OrdinalIgnoreCase);
+                                        <a class="doc-tag-chip @(activeTag ? "active" : "")"
+                                           asp-page="/Documents"
+                                           asp-route-tag="@tag"># @tag</a>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="doc-tag-empty">无标签</span>
+                                }
+                            </div>
+
+                            <div class="doc-editors-strip">
+                                <div class="doc-editors-left">
+                                    <div class="doc-avatar-stack-wrap" tabindex="0" aria-label="参与编辑人员：@string.Join("、", editors.Select(e => e.DisplayName))">
+                                        <div class="doc-avatar-stack">
+                                            @foreach (var editor in visibleEditors)
+                                            {
+                                                <span class="doc-editor-avatar" style="@AvatarTheme.StyleFor(editor.AvatarHue)">@AvatarTheme.InitialFor(editor.DisplayName, editor.UserName)</span>
+                                            }
+                                            @if (overflowCount > 0)
+                                            {
+                                                <span class="doc-editor-avatar is-overflow">+@overflowCount</span>
+                                            }
+                                        </div>
+                                        <div class="doc-editors-popover" role="tooltip">
+                                            <div class="doc-editors-popover-head">
+                                                <strong>参与编辑人员</strong>
+                                                <span>@editors.Count 人</span>
+                                            </div>
+                                            <div class="doc-editors-popover-list">
+                                                @foreach (var editor in editors)
+                                                {
+                                                    <div class="doc-editors-popover-item">
+                                                        <span class="doc-editor-avatar is-sm" style="@AvatarTheme.StyleFor(editor.AvatarHue)">@AvatarTheme.InitialFor(editor.DisplayName, editor.UserName)</span>
+                                                        <span class="doc-editors-popover-name">@editor.DisplayName</span>
+                                                        <em class="@(editor.IsCreator ? "is-creator" : "")">@(editor.IsCreator ? "创建者" : editor.UserName)</em>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span class="doc-editors-names">@previewNames</span>
+                                </div>
+                                <span class="doc-editors-count">@editors.Count 人可编辑</span>
+                            </div>
+
+                            <div class="doc-card-footer">
+                                <span class="doc-perm-badge @(document.CanEdit ? "is-edit" : "is-readonly")">
+                                    <i aria-hidden="true"></i>
+                                    <span>@(document.CanEdit ? "可编辑" : "只读")</span>
+                                </span>
+                                <div class="doc-card-footer-right">
+                                    <span class="doc-updated-time">@document.UpdatedAt.ToLocalTime().ToString("MM-dd HH:mm") 更新</span>
+                                    <a class="doc-open-link" asp-page="/Document" asp-route-id="@document.Id">打开 ›</a>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <section class="empty-state docs-empty-card" data-doc-filter-empty hidden>
+                    <strong>当前筛选下暂无在线表格</strong>
+                    <p>该权限分类下暂时没有符合条件的表格。</p>
+                    <button type="button" class="button ghost" data-doc-filter-reset>查看全部表格</button>
+                </section>
+            </section>
+        }
+    </div>
+</div>
+
+<div class="app-confirm-modal docs-create-modal" data-doc-create-modal hidden>
+    <div class="app-confirm-backdrop" data-doc-create-close></div>
+    <form method="post" asp-page-handler="Create" class="docs-create-dialog" role="dialog" aria-modal="true" aria-labelledby="doc-create-title">
+        <div class="docs-create-head">
+            <div class="docs-create-title-row">
+                <span class="doc-sheet-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M3 10h18" /><path d="M9 4v16" /></svg>
+                </span>
+                <div>
+                    <h3 id="doc-create-title">新建在线表格</h3>
+                    <p>创建后将直接进入协同编辑页面</p>
+                </div>
+            </div>
+            <button type="button" class="docs-modal-close" data-doc-create-close aria-label="关闭">&times;</button>
+        </div>
+
+        <div class="docs-create-fields">
+            <label class="docs-create-field">
+                <span>表格名称 <em>*</em></span>
+                <input name="title" required maxlength="160" placeholder="例如：月度项目进度跟踪表" autocomplete="off" data-doc-create-title />
+            </label>
+            <label class="docs-create-field">
+                <span>标签（选填，用逗号分隔）</span>
+                <input name="tags" maxlength="240" placeholder="例如：进度,问题,现场" autocomplete="off" />
+            </label>
+        </div>
+
+        <div class="docs-create-actions">
+            <button type="button" class="app-confirm-cancel" data-doc-create-close>取消</button>
+            <button type="submit" class="docs-create-submit">立即创建</button>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,286 @@
+@page "{id:int}"
+@model DocumentModel
+@using WebSystem.Services
+@{
+    ViewData["Title"] = Model.DocumentTitle;
+    var canEditTitle = Model.CanEdit.ToString().ToLowerInvariant();
+    var currentUser = User.ToCurrentUser()!;
+    var editors = Model.Editors;
+    var editableCount = Model.Collaborators.Count(c => c.CanEdit || c.IsAdmin || c.IsCreator);
+    var readonlyCount = Math.Max(0, Model.Collaborators.Count - editableCount);
+}
+
+@section Head {
+    <link rel="stylesheet" href="~/lib/luckysheet/plugins/css/pluginsCss.css" />
+    <link rel="stylesheet" href="~/lib/luckysheet/plugins/plugins.css" />
+    <link rel="stylesheet" href="~/lib/luckysheet/css/luckysheet.css" />
+    <link rel="stylesheet" href="~/lib/luckysheet/assets/iconfont/iconfont.css" />
+}
+
+<div class="x-column wide-column sheet-page">
+    <div class="sticky-bar compact-bar sheet-header">
+        <div class="sheet-header-left">
+            <a class="sheet-back-btn" asp-page="/Documents" title="返回表格列表" aria-label="返回表格列表">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0l6 6m-6-6l6-6" /></svg>
+            </a>
+            <span class="sheet-app-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M3 10h18M9 10v10M15 10v10" /></svg>
+            </span>
+            <div class="sheet-title-block"
+                 data-title-editor
+                 data-document-id="@Model.DocumentId"
+                 data-can-rename="@canEditTitle">
+                <div class="sheet-title-row">
+                    <h1>
+                        <span class="title-label"
+                              data-title-label
+                              data-title-text
+                              contenteditable="@canEditTitle"
+                              spellcheck="false"
+                              role="textbox"
+                              aria-label="表格名称"
+                              title="@(Model.CanEdit ? "点击直接修改名称，回车或离开后自动保存" : "当前用户只读")">@Model.DocumentTitle</span>
+                    </h1>
+                    @if (Model.CanEdit)
+                    {
+                        <span class="sheet-title-edit-hint" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                        </span>
+                    }
+                    <span class="sheet-perm-pill @(Model.CanEdit ? "is-editable" : "is-readonly")">
+                        <i class="sheet-perm-dot" aria-hidden="true"></i>@(Model.CanEdit ? "可编辑" : "仅浏览")
+                    </span>
+                </div>
+                <div class="sheet-header-sync">
+                    @if (Model.CanEdit)
+                    {
+                        <span class="sheet-sync-pill is-saved" data-sheet-sync-pill>已自动保存</span>
+                        <span class="sheet-sync-sep" aria-hidden="true">·</span>
+                    }
+                    else
+                    {
+                        <span class="sheet-sync-pill">当前账号为只读权限，可浏览与导出</span>
+                        <span class="sheet-sync-sep" aria-hidden="true">·</span>
+                    }
+                    <button type="button" class="sheet-hub-trigger" data-sheet-collab-toggle data-sheet-hub-pill title="查看实时协作状态">
+                        <i class="sheet-hub-dot" aria-hidden="true"></i>
+                        <span data-sheet-hub-label>实时协作连接中</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bar-actions sheet-header-actions">
+            @if (editors.Count > 0)
+            {
+                <div class="sheet-header-avatars" @(Model.CanInvite ? "data-doc-invite-toggle role=button tabindex=0" : "") title="参与编辑成员（@editors.Count 人）">
+                    @foreach (var editor in editors.Take(4))
+                    {
+                        <span class="avatar sheet-header-avatar"
+                              style="@AvatarTheme.StyleFor(editor.AvatarHue)"
+                              title="@editor.DisplayName (@editor.UserName)@(editor.IsCreator ? " · 创建者" : " · 可编辑")">
+                            @AvatarTheme.InitialFor(editor.DisplayName, editor.UserName)
+                        </span>
+                    }
+                    @if (editors.Count > 4)
+                    {
+                        <span class="sheet-header-avatar-more">+@(editors.Count - 4)</span>
+                    }
+                </div>
+            }
+
+            @if (Model.CanInvite)
+            {
+                <details class="doc-invite-menu" data-doc-invite-menu>
+                    <summary class="button ghost sheet-invite-btn">
+                        <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg>
+                        <span>协作者</span>
+                        <em class="sheet-invite-count">@editors.Count</em>
+                    </summary>
+                    <form method="post" asp-page-handler="Invite" asp-route-id="@Model.DocumentId" class="doc-invite-panel">
+                        <div class="doc-invite-head">
+                            <div class="doc-invite-title-row">
+                                <strong>协作者与权限管理</strong>
+                                <span class="doc-invite-summary-pill">@editors.Count 人可编辑</span>
+                            </div>
+                            <button type="button" class="doc-invite-close-btn" data-doc-invite-close aria-label="关闭协作者面板">×</button>
+                        </div>
+                        <span class="doc-invite-note">勾选成员授予编辑权，取消勾选降级为仅浏览。管理员与创建者默认锁定编辑权。</span>
+                        <label class="doc-invite-search">
+                            <svg class="doc-invite-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                            <input type="search"
+                                   data-doc-invite-search
+                                   placeholder="搜索姓名或工号..."
+                                   autocomplete="off" />
+                        </label>
+                        <div class="doc-invite-tabs" role="tablist" aria-label="按权限筛选成员">
+                            <button type="button" class="doc-invite-tab is-active" data-doc-invite-filter="all">全部 @Model.Collaborators.Count</button>
+                            <button type="button" class="doc-invite-tab" data-doc-invite-filter="edit">可编辑 @editableCount</button>
+                            <button type="button" class="doc-invite-tab" data-doc-invite-filter="view">仅浏览 @readonlyCount</button>
+                        </div>
+                        <div class="doc-invite-list">
+                            @foreach (var collaborator in Model.Collaborators)
+                            {
+                                var isLocked = collaborator.IsAdmin || collaborator.IsCreator;
+                                var isChecked = collaborator.CanEdit || isLocked;
+                                var roleLabel = collaborator.IsCreator ? "创建者" : collaborator.IsAdmin ? "管理员" : collaborator.CanEdit ? "可编辑" : "仅浏览";
+                                var roleTone = collaborator.IsCreator ? "is-creator" : collaborator.IsAdmin ? "is-admin" : collaborator.CanEdit ? "is-editor" : "is-viewer";
+                                <label class="doc-invite-user @(isChecked ? "invited" : "") @(isLocked ? "is-locked" : "")"
+                                       data-doc-invite-user
+                                       data-initial-checked="@(isChecked ? "true" : "false")"
+                                       data-locked="@(isLocked ? "true" : "false")"
+                                       data-search-text="@($"{collaborator.DisplayName} {collaborator.UserName}")">
+                                    @if (!isLocked)
+                                    {
+                                        <input type="hidden" name="managedUserIds" value="@collaborator.Id" />
+                                    }
+                                    <input type="checkbox"
+                                           name="editorUserIds"
+                                           value="@collaborator.Id"
+                                           checked="@isChecked"
+                                           disabled="@isLocked" />
+                                    <span class="avatar doc-invite-avatar" style="@AvatarTheme.StyleFor(collaborator.AvatarHue)">
+                                        @AvatarTheme.InitialFor(collaborator.DisplayName, collaborator.UserName)
+                                    </span>
+                                    <span class="doc-invite-copy">
+                                        <strong>@collaborator.DisplayName</strong>
+                                        <em>@collaborator.UserName</em>
+                                    </span>
+                                    <span class="doc-invite-role @roleTone" data-doc-invite-role>@roleLabel</span>
+                                </label>
+                            }
+                            @if (Model.Collaborators.Count == 0)
+                            {
+                                <p class="doc-invite-empty">暂无可邀请用户。</p>
+                            }
+                            <p class="doc-invite-empty" data-doc-invite-empty hidden>未找到匹配的用户。</p>
+                        </div>
+                        <div class="doc-invite-footer">
+                            <span class="doc-invite-delta" data-doc-invite-delta>当前无权限变更</span>
+                            <div class="doc-invite-footer-actions">
+                                <button type="button" class="button ghost" data-doc-invite-close>取消</button>
+                                <button type="submit" class="button">保存协作者</button>
+                            </div>
+                        </div>
+                    </form>
+                </details>
+            }
+
+            @if (Model.CanEdit)
+            {
+                <button class="button ghost sheet-save-btn" type="button" data-save-workbook>
+                    <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8M7 3v5h8" /></svg>
+                    <span data-save-label>保存</span>
+                </button>
+            }
+
+            <span class="sheet-header-divider" aria-hidden="true"></span>
+
+            <div class="sheet-view-capsule" aria-label="视图缩放与专注模式">
+                <button class="sheet-tool" type="button" data-sheet-zoom="out" title="缩小视图" aria-label="缩小视图">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+                </button>
+                <span class="zoom-label" data-zoom-label>100%</span>
+                <button class="sheet-tool" type="button" data-sheet-zoom="in" title="放大视图" aria-label="放大视图">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                </button>
+                <span class="sheet-capsule-sep" aria-hidden="true"></span>
+                <button class="sheet-tool focus-tool" type="button" data-sheet-focus title="专注全屏模式" aria-label="专注全屏模式">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" /></svg>
+                </button>
+            </div>
+
+            <a class="button sheet-export-btn" href="/documents/@Model.DocumentId/export">
+                <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
+                <span>导出 Excel</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="sheet-focus-bar" aria-label="专注全屏操作条">
+        <div class="sheet-focus-left">
+            <strong data-focus-title>@Model.DocumentTitle</strong>
+            @if (Model.CanEdit)
+            {
+                <span class="sheet-focus-status" data-focus-sync-pill>已自动保存</span>
+            }
+            else
+            {
+                <span class="sheet-focus-status">仅浏览</span>
+            }
+        </div>
+        <div class="sheet-focus-right">
+            @if (Model.CanEdit)
+            {
+                <button type="button" class="sheet-focus-btn" data-focus-save>保存</button>
+            }
+            <button type="button" class="sheet-focus-exit" data-sheet-focus-exit>退出专注全屏 (Esc)</button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.InviteMessage))
+    {
+        <div class="sheet-toast" data-sheet-toast role="status" aria-live="polite">
+            <svg class="sheet-toast-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>
+            <span data-sheet-toast-text>@Model.InviteMessage</span>
+            <button type="button" class="sheet-toast-close" data-sheet-toast-close aria-label="关闭提示">×</button>
+        </div>
+    }
+
+    <div class="luckysheet-frame" data-sheet-zoom-frame>
+        <div id="sheet"
+             data-document-id="@Model.DocumentId"
+             data-can-edit="@Model.CanEdit.ToString().ToLowerInvariant()"
+             data-current-user-id="@currentUser.Id"
+             data-current-user-name="@currentUser.UserName"
+             data-current-display-name="@currentUser.DisplayName"
+             data-current-avatar-hue="@currentUser.AvatarHue"></div>
+    </div>
+
+    <aside class="sheet-mention-picker" data-sheet-mention-picker hidden>
+        <div class="sheet-floating-head">
+            <div class="sheet-floating-title">
+                <span class="sheet-at-badge">@@</span>
+                <strong>提及成员</strong>
+            </div>
+            <button type="button" data-sheet-mention-close aria-label="关闭 @@ 用户选择">×</button>
+        </div>
+        <input type="search" data-sheet-mention-search placeholder="搜索姓名或工号..." autocomplete="off" />
+        <div class="sheet-mention-list" data-sheet-mention-list></div>
+        <p class="sheet-floating-empty" data-sheet-mention-empty hidden>未找到匹配用户</p>
+    </aside>
+
+    <aside class="sheet-user-card" data-sheet-user-card hidden>
+        <div class="sheet-floating-head">
+            <div class="sheet-floating-title">
+                <strong>提及用户资料</strong>
+            </div>
+            <button type="button" data-sheet-user-card-close aria-label="关闭用户信息">×</button>
+        </div>
+        <div class="sheet-user-card-body">
+            <span class="avatar" data-sheet-user-card-avatar></span>
+            <div class="sheet-user-card-meta">
+                <strong data-sheet-user-card-name></strong>
+                <em data-sheet-user-card-number></em>
+            </div>
+        </div>
+    </aside>
+
+    <aside class="sheet-collaboration-panel" data-sheet-collaboration hidden>
+        <div class="sheet-collaboration-head">
+            <div class="sheet-floating-title">
+                <i class="sheet-hub-dot" aria-hidden="true"></i>
+                <strong>实时协作动态</strong>
+            </div>
+            <button type="button" class="sheet-collaboration-close" data-sheet-collaboration-close aria-label="关闭协作状态">×</button>
+        </div>
+        <span class="sheet-collab-sync-msg" data-sheet-sync-state>已连接表格协作通道</span>
+        <div class="sheet-editing-list" data-sheet-editing-list></div>
+    </aside>
+</div>
+
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/lib/luckysheet/plugins/js/plugin.js"></script>
+    <script src="~/lib/luckysheet/js/luckysheet.umd.js"></script>
+}

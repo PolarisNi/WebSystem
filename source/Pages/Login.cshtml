@@ -1,0 +1,149 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "登录";
+    var showPasswordPanel = Model.PasswordMessage is not null;
+}
+
+<main class="login-screen">
+    <div class="login-card">
+        <section class="login-art-panel">
+            <div class="login-brand-row">
+                <span class="login-brand-mark" aria-hidden="true"></span>
+                <span class="login-brand-name">WebSystem</span>
+            </div>
+
+            <div class="login-art-stage">
+                <img src="~/img/login-minimal-dark-art.jpg"
+                     asp-append-version="true"
+                     alt=""
+                     aria-hidden="true"
+                     class="login-art-img" />
+            </div>
+
+            <div class="login-brand-foot">
+                <h1>论坛 · 知识库</h1>
+                <p>不积跬步，无以至千里；不积小流，无以成江海</p>
+            </div>
+        </section>
+
+        <section class="login-panel">
+            <div class="login-panel-inner">
+                <nav class="login-tabs" role="tablist" aria-label="登录方式切换">
+                    <button type="button"
+                            role="tab"
+                            class="login-tab @(showPasswordPanel ? "" : "is-active")"
+                            data-login-tab="login"
+                            aria-selected="@(showPasswordPanel ? "false" : "true")">
+                        账号登录
+                    </button>
+                    <button type="button"
+                            role="tab"
+                            class="login-tab @(showPasswordPanel ? "is-active" : "")"
+                            data-login-tab="password"
+                            aria-selected="@(showPasswordPanel ? "true" : "false")">
+                        修改密码
+                    </button>
+                </nav>
+
+                <div class="login-pane" data-login-pane="login" hidden="@showPasswordPanel">
+                    <div class="login-head">
+                        <h2>登录系统</h2>
+                        <p>使用工号与密码进入协同空间</p>
+                    </div>
+
+                    <form method="post" asp-page="/Login" class="login-form">
+                        @if (Model.ErrorMessage is not null)
+                        {
+                            <div class="login-alert danger" role="alert">@Model.ErrorMessage</div>
+                        }
+
+                        <div class="login-field">
+                            <label asp-for="UserName">工号</label>
+                            <input asp-for="UserName" placeholder="请输入工号" autocomplete="username" />
+                        </div>
+
+                        <div class="login-field">
+                            <label asp-for="Password">密码</label>
+                            <div class="password-field">
+                                <input asp-for="Password" type="password" placeholder="请输入密码" autocomplete="current-password" data-password-input />
+                                <button type="button" data-password-toggle aria-label="显示密码" aria-pressed="false">
+                                    <svg data-eye viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="3" /></svg>
+                                    <svg data-eye-off viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18" /><path d="M10.6 5.2A10.7 10.7 0 0 1 12 5c6 0 9.5 7 9.5 7a18.2 18.2 0 0 1-3 3.8" /><path d="M6.2 6.8C3.8 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.8 9.8 0 0 0 4.1-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="login-submit">登录</button>
+                        <p class="login-footnote">请使用管理员发放的工号和口令登录，首次登录后建议立即修改。</p>
+                    </form>
+                </div>
+
+                <div class="login-pane" data-login-pane="password" hidden="@(!showPasswordPanel)">
+                    <div class="login-head">
+                        <h2>修改密码</h2>
+                        <p>验证工号与旧密码后设置新口令</p>
+                    </div>
+
+                    <form method="post" asp-page="/Login" asp-page-handler="ChangePassword" class="login-form compact" data-login-password-form>
+                        @if (Model.PasswordMessage is not null)
+                        {
+                            <div class="login-alert @(Model.PasswordChanged ? "success" : "danger")" role="status">
+                                <span>@Model.PasswordMessage</span>
+                                @if (Model.PasswordChanged)
+                                {
+                                    <button type="button" class="login-inline-switch" data-login-tab-switch="login">去登录 →</button>
+                                }
+                            </div>
+                        }
+
+                        <div class="login-field">
+                            <label asp-for="ChangeEmployeeNo">工号</label>
+                            <input asp-for="ChangeEmployeeNo" placeholder="工号" autocomplete="username" />
+                        </div>
+
+                        <div class="login-field">
+                            <label asp-for="OldPassword">旧密码</label>
+                            <div class="password-field">
+                                <input asp-for="OldPassword" type="password" placeholder="旧密码" autocomplete="current-password" data-password-input />
+                                <button type="button" data-password-toggle aria-label="显示旧密码" aria-pressed="false">
+                                    <svg data-eye viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="3" /></svg>
+                                    <svg data-eye-off viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18" /><path d="M10.6 5.2A10.7 10.7 0 0 1 12 5c6 0 9.5 7 9.5 7a18.2 18.2 0 0 1-3 3.8" /><path d="M6.2 6.8C3.8 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.8 9.8 0 0 0 4.1-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="login-field">
+                            <label asp-for="NewPassword">新密码</label>
+                            <div class="password-field">
+                                <input asp-for="NewPassword" type="password" placeholder="新密码，至少 6 位" autocomplete="new-password" data-password-input data-password-new />
+                                <button type="button" data-password-toggle aria-label="显示新密码" aria-pressed="false">
+                                    <svg data-eye viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="3" /></svg>
+                                    <svg data-eye-off viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18" /><path d="M10.6 5.2A10.7 10.7 0 0 1 12 5c6 0 9.5 7 9.5 7a18.2 18.2 0 0 1-3 3.8" /><path d="M6.2 6.8C3.8 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.8 9.8 0 0 0 4.1-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="login-field">
+                            <label asp-for="ConfirmPassword">确认新密码</label>
+                            <div class="password-field">
+                                <input asp-for="ConfirmPassword" type="password" placeholder="再次输入新密码" autocomplete="new-password" data-password-input data-password-confirm />
+                                <button type="button" data-password-toggle aria-label="显示确认密码" aria-pressed="false">
+                                    <svg data-eye viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="3" /></svg>
+                                    <svg data-eye-off viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18" /><path d="M10.6 5.2A10.7 10.7 0 0 1 12 5c6 0 9.5 7 9.5 7a18.2 18.2 0 0 1-3 3.8" /><path d="M6.2 6.8C3.8 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.8 9.8 0 0 0 4.1-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="login-pwd-rules">
+                            <span data-pwd-rule-len>○ 至少 6 位</span>
+                            <span data-pwd-rule-match>○ 两次一致</span>
+                        </div>
+
+                        <button type="submit" class="login-submit">保存新密码</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>

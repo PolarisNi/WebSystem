@@ -1,0 +1,787 @@
+@page
+@model AdminModel
+@using WebSystem.Services
+@{
+    ViewData["Title"] = "权限管理";
+    var selectedUser = (Model.SelectedUserId.HasValue
+        ? Model.Users.FirstOrDefault(x => x.Id == Model.SelectedUserId.Value)
+        : null) ?? Model.Users.FirstOrDefault();
+    string TabClass(string tab) => Model.Tab == tab ? "perm-tab active" : "perm-tab";
+    var pendingCount = Model.Pending.Count;
+    var adminCount = Model.Users.Count(x => x.Role == "Admin");
+    var normalCount = Model.Users.Count(x => x.Role != "Admin");
+    var disabledCount = Model.Users.Count(x => !x.IsActive);
+}
+
+<div class="x-column wide-column admin-page">
+    <div class="sticky-bar">
+        <div class="admin-header-main">
+            <h1>权限管理</h1>
+        </div>
+        <a class="button ghost" asp-page="/Posts">进入论坛管理</a>
+    </div>
+
+    <div class="admin-canvas">
+        @if (Model.Message is not null)
+        {
+            var isDangerMessage = Model.Message.Contains("失败") || Model.Message.Contains("不存在") || Model.Message.Contains("不能") || Model.Message.Contains("必须") || Model.Message.Contains("须在") || Model.Message.Contains("不正确");
+            <div class="top-toast admin-toast @(isDangerMessage ? "danger" : "success")" role="status">@Model.Message</div>
+        }
+
+        <nav class="perm-tabs" aria-label="权限管理分页">
+            <a class="@TabClass("account")" asp-page="/Admin" asp-route-tab="account">
+                <span>账号权限</span>
+                <span class="perm-count neutral">@Model.Users.Count</span>
+            </a>
+            <a class="@TabClass("docs")" asp-page="/Admin" asp-route-tab="docs">
+                <span>表格授权</span>
+            </a>
+            <a class="@TabClass("announcements")" asp-page="/Admin" asp-route-tab="announcements">
+                <span>公告栏</span>
+                <span class="perm-count neutral">@Model.Announcements.Count</span>
+            </a>
+            <a class="@TabClass("review")" asp-page="/Admin" asp-route-tab="review">
+                <span>题目审核</span>
+                @if (pendingCount > 0)
+                {
+                    <span class="perm-count">@pendingCount</span>
+                }
+            </a>
+            <a class="@TabClass("quiz")" asp-page="/Admin" asp-route-tab="quiz">
+                <span>答题管理</span>
+            </a>
+        </nav>
+
+        @if (Model.Tab == "account")
+        {
+            <form method="post" asp-page-handler="UpdateUser" class="account-cards" data-admin-user-form>
+                <input type="hidden" name="displayName" data-admin-display-name value="@(selectedUser?.DisplayName ?? "")" />
+                <input type="hidden" name="role" data-admin-role value="@(selectedUser?.Role ?? "User")" />
+                <select name="id" class="visually-hidden" data-admin-user-select required>
+                    @foreach (var user in Model.Users)
+                    {
+                        <option value="@user.Id"
+                                selected="@(selectedUser?.Id == user.Id)"
+                                data-search="@($"{user.DisplayName} {user.UserName}")"
+                                data-display-name="@user.DisplayName"
+                                data-user-name="@user.UserName"
+                                data-role="@user.Role"
+                                data-can-post="@user.CanPost.ToString().ToLowerInvariant()"
+                                data-is-active="@user.IsActive.ToString().ToLowerInvariant()"
+                                data-created="@user.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")"
+                                data-avatar-hue="@user.AvatarHue"
+                                data-initial="@AvatarTheme.InitialFor(user.DisplayName, user.UserName)">
+                            @user.DisplayName（@user.UserName）
+                        </option>
+                    }
+                </select>
+
+                <section class="account-card account-directory-card">
+                    <div class="account-directory-inner">
+                        <div class="account-dir-head">
+                            <div class="account-dir-title">
+                                <h3>成员列表</h3>
+                                <span class="account-total-pill">@Model.Users.Count 人</span>
+                            </div>
+                            <button type="button" class="admin-add-user-btn" data-admin-create-open>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                                <span>新增用户</span>
+                            </button>
+                        </div>
+
+                        <div class="admin-search-box">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                            <input id="admin-user-search" type="search" data-admin-user-search placeholder="搜索姓名或工号..." autocomplete="off" />
+                        </div>
+
+                        <div class="account-filter-pills" role="group" aria-label="成员筛选">
+                            <button type="button" class="account-filter-pill is-active" data-admin-user-filter="all">全部 @Model.Users.Count</button>
+                            <button type="button" class="account-filter-pill" data-admin-user-filter="admin">管理员 @adminCount</button>
+                            <button type="button" class="account-filter-pill" data-admin-user-filter="user">普通 @normalCount</button>
+                            <button type="button" class="account-filter-pill" data-admin-user-filter="disabled">已停用 @disabledCount</button>
+                        </div>
+
+                        <div class="user-choice-scroll-wrap" data-admin-user-scroll-wrap>
+                            <div class="user-choice-list" data-admin-user-choices>
+                                @foreach (var user in Model.Users)
+                                {
+                                    var initial = AvatarTheme.InitialFor(user.DisplayName, user.UserName);
+                                    <button type="button"
+                                            class="user-choice@(selectedUser?.Id == user.Id ? " is-selected" : "")@(user.IsActive ? "" : " is-disabled")"
+                                            data-user-id="@user.Id"
+                                            data-search="@($"{user.DisplayName} {user.UserName}")"
+                                            data-role="@user.Role"
+                                            data-active="@user.IsActive.ToString().ToLowerInvariant()">
+                                        <span class="user-choice-main">
+                                            <span class="avatar user-choice-avatar" style="@AvatarTheme.StyleFor(user.AvatarHue)">@initial</span>
+                                            <span class="user-choice-copy">
+                                                <strong>@user.DisplayName</strong>
+                                                <em>@user.UserName</em>
+                                            </span>
+                                        </span>
+                                        <span class="user-choice-badge @(user.Role == "Admin" ? "is-admin" : "")">@(user.Role == "Admin" ? "管理员" : "普通")</span>
+                                    </button>
+                                }
+                                <div class="account-empty-hint" data-admin-user-empty hidden>未找到匹配的账号</div>
+                            </div>
+                        </div>
+
+                        <div class="user-meta">
+                            <span data-admin-user-state>
+                                @if (selectedUser is not null)
+                                {
+                                    <text>工号 @selectedUser.UserName · @selectedUser.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd") 创建</text>
+                                }
+                                else
+                                {
+                                    <text>暂无可管理用户</text>
+                                }
+                            </span>
+                            <button type="button" class="account-locate-selected" data-admin-locate-selected hidden>定位当前选中</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="account-card account-detail-card">
+                    <div class="account-detail-head">
+                        <div class="account-detail-identity">
+                            <span class="avatar account-detail-avatar"
+                                  data-admin-detail-avatar
+                                  style="@(selectedUser is null ? "" : AvatarTheme.StyleFor(selectedUser.AvatarHue))">
+                                @(selectedUser is null ? "?" : AvatarTheme.InitialFor(selectedUser.DisplayName, selectedUser.UserName))
+                            </span>
+                            <div class="account-detail-copy">
+                                <h2 data-admin-detail-name>@(selectedUser?.DisplayName ?? "未选择账号")</h2>
+                                <p class="account-detail-sub" data-admin-detail-sub>
+                                    @(selectedUser is null ? "请在左侧选择一位成员以配置权限" : $"工号 {selectedUser.UserName} · 创建于 {selectedUser.CreatedAt.ToLocalTime():yyyy-MM-dd}")
+                                </p>
+                            </div>
+                        </div>
+                        <span class="account-status-text @(selectedUser?.IsActive != false ? "is-active" : "is-disabled")"
+                              data-admin-detail-status-badge>
+                            @(selectedUser?.IsActive != false ? "账号正常" : "已停用")
+                        </span>
+                    </div>
+
+                    <div class="account-setting-row">
+                        <div class="account-setting-info">
+                            <strong>权限级别</strong>
+                            <span>管理员可管理全员账号、表格授权、公告及题库审核</span>
+                        </div>
+                        <div class="role-seg-group" role="group" aria-label="权限级别">
+                            <button type="button"
+                                    class="role-option@((selectedUser?.Role ?? "User") == "User" ? " on" : "")"
+                                    data-admin-role-option="User">普通用户</button>
+                            <button type="button"
+                                    class="role-option@((selectedUser?.Role ?? "User") == "Admin" ? " on" : "")"
+                                    data-admin-role-option="Admin">管理员</button>
+                        </div>
+                    </div>
+
+                    <div class="account-setting-row">
+                        <div class="account-setting-info">
+                            <strong>论坛发布权限</strong>
+                            <span>允许在论坛内发帖及发表评论</span>
+                        </div>
+                        <label class="toggle-row" aria-label="论坛发布权限">
+                            <input type="checkbox" name="canPost" value="true" data-admin-can-post checked="@(selectedUser?.CanPost == true)" />
+                            <span class="toggle" aria-hidden="true"></span>
+                        </label>
+                    </div>
+
+                    <div class="account-setting-row">
+                        <div class="account-setting-info">
+                            <strong>启用账号</strong>
+                            <span>关闭后该工号将禁止登录系统</span>
+                        </div>
+                        <label class="toggle-row" aria-label="启用账号">
+                            <input type="checkbox" name="isActive" value="true" data-admin-is-active checked="@(selectedUser?.IsActive == true)" />
+                            <span class="toggle" aria-hidden="true"></span>
+                        </label>
+                    </div>
+
+                    <div class="account-detail-footer">
+                        <span class="account-dirty-hint" data-admin-dirty-hint>保存后即刻生效</span>
+                        <div class="account-detail-actions">
+                            <button type="button" class="button ghost account-reset-btn" data-admin-reset hidden>放弃更改</button>
+                            <button type="submit" class="save-btn" disabled="@(selectedUser is null)">保存更改</button>
+                        </div>
+                    </div>
+                </section>
+            </form>
+
+            <div class="app-confirm-modal admin-create-modal" data-admin-create-user-modal hidden>
+                <div class="app-confirm-backdrop" data-admin-create-close></div>
+                <form method="post"
+                      asp-page-handler="CreateUser"
+                      class="admin-create-dialog"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-labelledby="admin-create-user-title"
+                      data-admin-create-form>
+                    <div class="admin-create-head">
+                        <div class="admin-create-title-row">
+                            <span class="admin-create-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M16 11h6" /></svg>
+                            </span>
+                            <div>
+                                <h3 id="admin-create-user-title">新增用户</h3>
+                                <p>创建后即可使用工号与初始密码登录系统</p>
+                            </div>
+                        </div>
+                        <button type="button" class="docs-modal-close" data-admin-create-close aria-label="关闭">&times;</button>
+                    </div>
+
+                    <div class="admin-create-fields">
+                        <div class="admin-create-row">
+                            <label class="admin-create-field">
+                                <span>工号 <em>*</em></span>
+                                <input name="userName" required maxlength="64" placeholder="例如：000008" autocomplete="off" data-admin-create-username />
+                                <span class="admin-create-inline-error" data-admin-create-dup hidden>该工号已存在，请更换</span>
+                            </label>
+                            <label class="admin-create-field">
+                                <span>姓名 <em>*</em></span>
+                                <input name="displayName" required maxlength="100" placeholder="例如：张三" autocomplete="off" data-admin-create-displayname />
+                            </label>
+                        </div>
+
+                        <label class="admin-create-field">
+                            <span>初始密码 <em>*</em></span>
+                            <div class="password-field">
+                                <input type="password" name="password" required minlength="6" maxlength="100" placeholder="至少 6 位，用户登录后可自行修改" autocomplete="new-password" data-password-input data-admin-create-password />
+                                <button type="button" data-password-toggle aria-label="显示初始密码" aria-pressed="false">
+                                    <svg data-eye viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="3" /></svg>
+                                    <svg data-eye-off viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18" /><path d="M10.6 5.2A10.7 10.7 0 0 1 12 5c6 0 9.5 7 9.5 7a18.2 18.2 0 0 1-3 3.8" /><path d="M6.2 6.8C3.8 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.8 9.8 0 0 0 4.1-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+                                </button>
+                            </div>
+                        </label>
+
+                        <div class="admin-create-settings">
+                            <input type="hidden" name="role" value="User" data-admin-create-role />
+                            <div class="admin-create-setting-row">
+                                <div class="admin-create-setting-copy">
+                                    <strong>权限级别</strong>
+                                    <span>管理员可进入权限管理控制台</span>
+                                </div>
+                                <div class="role-seg-group" role="group" aria-label="新用户权限级别">
+                                    <button type="button" class="role-option on" data-admin-create-role-option="User">普通用户</button>
+                                    <button type="button" class="role-option" data-admin-create-role-option="Admin">管理员</button>
+                                </div>
+                            </div>
+                            <div class="admin-create-setting-row">
+                                <div class="admin-create-setting-copy">
+                                    <strong>论坛发布权限</strong>
+                                    <span>允许在论坛内发帖及发表评论</span>
+                                </div>
+                                <label class="toggle-row" aria-label="论坛发布权限">
+                                    <input type="checkbox" name="canPost" value="true" checked data-admin-create-can-post />
+                                    <span class="toggle" aria-hidden="true"></span>
+                                </label>
+                            </div>
+                            <div class="admin-create-setting-row">
+                                <div class="admin-create-setting-copy">
+                                    <strong>立即启用账号</strong>
+                                    <span>关闭后该工号暂不可登录</span>
+                                </div>
+                                <label class="toggle-row" aria-label="立即启用账号">
+                                    <input type="checkbox" name="isActive" value="true" checked data-admin-create-is-active />
+                                    <span class="toggle" aria-hidden="true"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="admin-create-actions">
+                        <button type="button" class="button ghost admin-create-close-btn" data-admin-create-close>关闭</button>
+                        <button type="submit" class="save-btn admin-create-submit" data-admin-create-submit>确认创建</button>
+                    </div>
+                </form>
+            </div>
+        }
+        else if (Model.Tab == "docs")
+        {
+            <div class="perm-pane">
+                <section class="admin-card-panel">
+                    <div class="admin-card-panel-head">
+                        <div>
+                            <h2>表格编辑权限授权</h2>
+                            <p class="section-note">为普通成员分配指定在线表格的协作编辑权限；管理员默认可编辑全部表格。</p>
+                        </div>
+                        <span class="account-total-pill">@Model.Documents.Count 份表格</span>
+                    </div>
+                    <form method="post"
+                          asp-page-handler="DocumentPermission"
+                          class="permission-form"
+                          data-document-permission-form
+                          data-permission-url="@Url.Page("/Admin", "DocumentPermission")">
+                        <div class="permission-form-grid">
+                            <label class="admin-field-block">选择表格
+                                <select name="documentId" data-permission-document>
+                                    @foreach (var document in Model.Documents)
+                                    {
+                                        <option value="@document.Id">@document.Title</option>
+                                    }
+                                </select>
+                            </label>
+                            <label class="admin-field-block">检索用户
+                                <input type="search" data-permission-user-search placeholder="输入姓名或工号筛选..." autocomplete="off" />
+                            </label>
+                            <label class="admin-field-block">授权对象
+                                <select name="userId" data-permission-user>
+                                    @foreach (var user in Model.Users)
+                                    {
+                                        <option value="@user.Id" data-search="@($"{user.DisplayName} {user.UserName}")">@user.DisplayName (@user.UserName)</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                        <div class="permission-action-panel">
+                            <label class="permission-toggle toggle-row">
+                                <input type="checkbox" name="canEdit" value="true" data-permission-checkbox />
+                                <span class="toggle" aria-hidden="true"></span>
+                                <span>授予编辑权限</span>
+                            </label>
+                            <span class="permission-state" data-permission-state>请选择表格和用户</span>
+                            <button type="submit" data-permission-submit>保存授权</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        }
+        else if (Model.Tab == "announcements")
+        {
+            <div class="perm-pane announcement-management" id="announcement-management">
+                <div class="announcement-admin-stack">
+                    <section class="admin-card-panel announcement-composer-panel" data-ann-composer-panel>
+                        <div class="announcement-panel-bar">
+                            <div class="announcement-panel-title">
+                                <span class="announcement-kicker">发布公告</span>
+                                <h2>新增站内公告</h2>
+                                <span class="announcement-panel-sub">发布后即时同步所有用户右侧公告栏，点击可预览图片与下载附件</span>
+                            </div>
+                            <button type="button"
+                                    class="button ghost ann-collapse-btn"
+                                    data-ann-composer-toggle
+                                    aria-expanded="true">
+                                收起发布框 ▴
+                            </button>
+                        </div>
+
+                        <div class="announcement-composer-body" data-ann-composer-body>
+                            <form method="post"
+                                  enctype="multipart/form-data"
+                                  asp-page-handler="CreateAnnouncement"
+                                  class="announcement-composer-grid"
+                                  data-composer>
+                                <div class="announcement-composer-fields">
+                                    <label class="announcement-field">公告标题
+                                        <input name="title" maxlength="160" placeholder="填写公告标题（例如：台风问题处理安排）..." required />
+                                    </label>
+                                    <label class="announcement-field">公告内容
+                                        <textarea name="body" placeholder="填写公告正文，建议说明事项背景、负责人与关键时间节点..." required></textarea>
+                                    </label>
+                                </div>
+
+                                <div class="announcement-composer-side">
+                                    <div class="announcement-upload-zone">
+                                        <div class="announcement-upload-head">
+                                            <div>
+                                                <strong>图片与下载附件</strong>
+                                                <span>图片支持灯箱预览（最多 15 张），文档支持下载</span>
+                                            </div>
+                                            <span class="upload-name" data-file-name>未选择文件</span>
+                                        </div>
+                                        <div class="composer-image-preview attachment-grid" data-image-preview hidden></div>
+                                        <div class="composer-preview" data-file-preview hidden></div>
+                                        <div class="ann-upload-btns-grid">
+                                            <label class="ann-upload-btn" title="选择图片" aria-label="选择图片" data-image-tool>
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <rect x="3" y="5" width="18" height="14" rx="3" />
+                                                    <circle cx="8.5" cy="10" r="1.5" />
+                                                    <path d="m21 15-4.5-4.5L10 17l-2.5-2.5L3 19" />
+                                                </svg>
+                                                <span>选择图片</span>
+                                                <input name="images" type="file" multiple data-image-input accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.tif,.tiff,image/*" />
+                                            </label>
+                                            <label class="ann-upload-btn" title="选择文件" aria-label="选择文件" data-file-tool>
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+                                                    <path d="M14 3v5h5" />
+                                                    <path d="M12 17V10" />
+                                                    <path d="m9 13 3-3 3 3" />
+                                                </svg>
+                                                <span>选择文件</span>
+                                                <input name="files" type="file" multiple data-file-input accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.csv,.ppt,.pptx,.zip,.rar,.7z,.txt" />
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="ann-publish-submit">发布公告</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <section class="admin-card-panel announcement-list-card">
+                        <div class="announcement-list-head">
+                            <div class="announcement-list-title">
+                                <h2>已发布公告管理</h2>
+                                <span class="account-total-pill">@Model.Announcements.Count 条</span>
+                                <span class="announcement-panel-sub">默认紧凑摘要展示，点击「编辑」即可展开完整修改表单</span>
+                            </div>
+                            <div class="admin-search-box ann-search-box">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                                <input type="search" data-ann-list-search placeholder="搜索已发布公告..." autocomplete="off" />
+                            </div>
+                        </div>
+
+                        @if (Model.Announcements.Count == 0)
+                        {
+                            <div class="empty-state compact">
+                                <strong>暂无公告</strong>
+                                <p>发布公告后会在所有用户的右侧公告栏中展示。</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="announcement-accordion-list" data-ann-accordion-list>
+                                @for (var idx = 0; idx < Model.Announcements.Count; idx++)
+                                {
+                                    var announcement = Model.Announcements[idx];
+                                    var imageCount = announcement.Attachments.Count(x => x.DisplayKind == "image");
+                                    var fileCount = announcement.Attachments.Count(x => x.DisplayKind != "image");
+                                    <article class="announcement-accordion-item"
+                                             id="announcement-@announcement.Id"
+                                             data-ann-item
+                                             data-ann-search="@($"{announcement.Title} {announcement.Body} {announcement.Author}")">
+                                        <div class="ann-summary-row">
+                                            <div class="ann-summary-main">
+                                                <div class="ann-summary-title-row">
+                                                    @if (idx == 0)
+                                                    {
+                                                        <span class="ann-latest-badge">最新置顶</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="ann-id-tag">#@announcement.Id</span>
+                                                    }
+                                                    <strong>@announcement.Title</strong>
+                                                    @if (imageCount > 0)
+                                                    {
+                                                        <span class="ann-attach-pill is-img">@imageCount 图</span>
+                                                    }
+                                                    @if (fileCount > 0)
+                                                    {
+                                                        <span class="ann-attach-pill is-file">@fileCount 附件</span>
+                                                    }
+                                                </div>
+                                                <div class="ann-summary-meta">
+                                                    <span class="ann-summary-snippet">@announcement.Body</span>
+                                                    <span class="ann-summary-sep">·</span>
+                                                    <span class="ann-summary-time">@announcement.Author · @announcement.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                                                </div>
+                                            </div>
+                                            <div class="ann-summary-actions">
+                                                <button type="button"
+                                                        class="button ghost ann-edit-btn"
+                                                        data-ann-edit-toggle
+                                                        aria-expanded="false">
+                                                    编辑 ▾
+                                                </button>
+                                                <button class="button ghost danger-action ann-del-btn"
+                                                        type="submit"
+                                                        form="announcement-delete-@announcement.Id">
+                                                    删除
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <form id="announcement-delete-@announcement.Id"
+                                              method="post"
+                                              asp-page-handler="DeleteAnnouncement"
+                                              class="announcement-delete-form"
+                                              data-confirm="确认删除该公告？删除后所有用户都将无法查看。"
+                                              data-confirm-title="确认删除公告？">
+                                            <input type="hidden" name="id" value="@announcement.Id" />
+                                        </form>
+
+                                        <div class="ann-editor-drawer" data-ann-editor-drawer hidden>
+                                            <form id="announcement-update-@announcement.Id"
+                                                  method="post"
+                                                  enctype="multipart/form-data"
+                                                  asp-page-handler="UpdateAnnouncement"
+                                                  class="announcement-edit-card"
+                                                  data-composer>
+                                                <input type="hidden" name="id" value="@announcement.Id" />
+                                                <div class="ann-drawer-top-grid">
+                                                    <label class="announcement-field">公告标题
+                                                        <input name="title" maxlength="160" value="@announcement.Title" required />
+                                                    </label>
+                                                    <div class="announcement-field">
+                                                        <span>已有附件（点击 × 删除）</span>
+                                                        <div class="announcement-existing-attachments">
+                                                            @if (announcement.Attachments.Count == 0)
+                                                            {
+                                                                <span class="ann-no-attachments">无现有图片或文件</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                @foreach (var image in announcement.Attachments.Where(x => x.DisplayKind == "image"))
+                                                                {
+                                                                    <div class="announcement-existing-image" title="@image.FileName">
+                                                                        <img src="@image.StoredPath" alt="@image.FileName" loading="lazy" />
+                                                                        <button type="submit"
+                                                                                asp-page-handler="DeleteAnnouncementAttachment"
+                                                                                asp-route-attachmentId="@image.Id"
+                                                                                formnovalidate
+                                                                                data-skip-chunk-upload="true"
+                                                                                data-confirm="确认删除该附件？"
+                                                                                aria-label="删除 @image.FileName">
+                                                                            ×
+                                                                        </button>
+                                                                    </div>
+                                                                }
+                                                                @foreach (var file in announcement.Attachments.Where(x => x.DisplayKind != "image"))
+                                                                {
+                                                                    <div class="announcement-existing-file">
+                                                                        <span>@file.FileName</span>
+                                                                        <button type="submit"
+                                                                                asp-page-handler="DeleteAnnouncementAttachment"
+                                                                                asp-route-attachmentId="@file.Id"
+                                                                                formnovalidate
+                                                                                data-skip-chunk-upload="true"
+                                                                                data-confirm="确认删除该附件？"
+                                                                                aria-label="删除 @file.FileName">
+                                                                            ×
+                                                                        </button>
+                                                                    </div>
+                                                                }
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <label class="announcement-field">公告正文
+                                                    <textarea name="body" required>@announcement.Body</textarea>
+                                                </label>
+
+                                                <div class="announcement-upload-zone">
+                                                    <div class="announcement-upload-head">
+                                                        <div>
+                                                            <strong>追加图片或附件</strong>
+                                                            <span>现有 @imageCount 张图片、@fileCount 个文件，可继续追加上传。</span>
+                                                        </div>
+                                                        <span class="upload-name" data-file-name>未选择新文件</span>
+                                                    </div>
+                                                    <div class="composer-image-preview attachment-grid" data-image-preview hidden></div>
+                                                    <div class="composer-preview" data-file-preview hidden></div>
+                                                    <div class="ann-drawer-footer">
+                                                        <div class="ann-upload-btns-inline">
+                                                            <label class="ann-upload-btn" title="追加图片" aria-label="追加图片" data-image-tool>
+                                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                                    <rect x="3" y="5" width="18" height="14" rx="3" />
+                                                                    <circle cx="8.5" cy="10" r="1.5" />
+                                                                    <path d="m21 15-4.5-4.5L10 17l-2.5-2.5L3 19" />
+                                                                </svg>
+                                                                <span>追加图片</span>
+                                                                <input name="images" type="file" multiple data-image-input accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.tif,.tiff,image/*" />
+                                                            </label>
+                                                            <label class="ann-upload-btn" title="追加文件" aria-label="追加文件" data-file-tool>
+                                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                                    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+                                                                    <path d="M14 3v5h5" />
+                                                                    <path d="M12 17V10" />
+                                                                    <path d="m9 13 3-3 3 3" />
+                                                                </svg>
+                                                                <span>追加文件</span>
+                                                                <input name="files" type="file" multiple data-file-input accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.csv,.ppt,.pptx,.zip,.rar,.7z,.txt" />
+                                                            </label>
+                                                        </div>
+                                                        <div class="ann-drawer-save-group">
+                                                            <button type="submit">保存公告</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </article>
+                                }
+                            </div>
+                            <div class="account-empty-hint" data-ann-list-empty hidden>未找到匹配的公告</div>
+                        }
+                    </section>
+                </div>
+            </div>
+        }
+        else if (Model.Tab == "review")
+        {
+            <div class="perm-pane perm-review-stack">
+                <div class="perm-toolbar">
+                    <label>筛选模块
+                        <select data-review-module-filter>
+                            <option value="">全部模块</option>
+                            @foreach (var module in QuizRules.Modules)
+                            {
+                                <option value="@module.Code">@module.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <span class="perm-toolbar-note">共 <strong data-review-count>@pendingCount</strong> 条待处理。通过后进入题库并默认上架，驳回必须填写原因。</span>
+                </div>
+                @if (pendingCount == 0)
+                {
+                    <div class="admin-card-panel empty-state compact">
+                        <strong>暂无待审核题目</strong>
+                        <p class="quiz-empty">用户上传的新题目会出现在这里等待审核。</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="perm-review-table">
+                        <table class="preview-table">
+                            <thead>
+                                <tr>
+                                    <th class="nowrap">题目编号</th>
+                                    <th class="nowrap">模块</th>
+                                    <th class="nowrap">题型</th>
+                                    <th>题干</th>
+                                    <th class="nowrap">提交人</th>
+                                    <th class="nowrap">提交时间</th>
+                                    <th class="nowrap">操作</th>
+                                </tr>
+                            </thead>
+                            @foreach (var item in Model.Pending)
+                            {
+                                <tbody data-review-row data-module="@item.ModuleCode">
+                                    <tr>
+                                        <td class="nowrap"><span class="review-code-pill">@(string.IsNullOrWhiteSpace(item.QuestionCode) ? "—" : item.QuestionCode)</span></td>
+                                        <td class="nowrap"><span class="review-module-pill">@item.ModuleName</span></td>
+                                        <td class="nowrap"><span class="review-type-pill">@item.QuestionType</span></td>
+                                        <td class="review-stem-cell">@item.Stem</td>
+                                        <td class="nowrap">@item.DisplayName</td>
+                                        <td class="nowrap review-time-cell">@item.CreatedAt.ToLocalTime().ToString("MM-dd HH:mm")</td>
+                                        <td class="nowrap">
+                                            <div class="module-actions">
+                                                <form method="post" asp-page-handler="Approve">
+                                                    <input type="hidden" name="submissionId" value="@item.Id" />
+                                                    <button type="submit">通过</button>
+                                                </form>
+                                                <a class="button ghost" asp-page="/Admin" asp-route-tab="review" asp-route-reject="@item.Id">驳回</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    @if (Model.RejectId == item.Id)
+                                    {
+                                        <tr>
+                                            <td colspan="7">
+                                                <form method="post" asp-page-handler="Reject" class="reject-inline">
+                                                    <input type="hidden" name="submissionId" value="@item.Id" />
+                                                    <label>驳回原因（必填）
+                                                        <input type="text" id="reject-reason" name="reason" required maxlength="500" />
+                                                    </label>
+                                                    <button class="btn-danger" type="submit">确认驳回</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            }
+                        </table>
+                    </div>
+                }
+            </div>
+        }
+        else if (Model.Tab == "quiz")
+        {
+            <div class="perm-pane">
+                <form method="post" asp-page-handler="SavePaper" class="admin-paper-board">
+                    <div class="admin-paper-board-head">
+                        <div>
+                            <h2>答题管理与组卷规则</h2>
+                        </div>
+                        <span class="account-total-pill">@Model.Papers.Count 个模块</span>
+                    </div>
+
+                    <div class="admin-paper-rows">
+                        @foreach (var module in Model.Papers)
+                        {
+                            var sample = module.DrawMode == "sample";
+                            var isMixed = QuizRules.IsMixed(module.Code);
+                            var modTone = isMixed
+                                ? "mod-mixed"
+                                : module.Code == "vision"
+                                    ? "mod-vision"
+                                    : module.Code == "programming"
+                                        ? "mod-programming"
+                                        : "mod-hardware";
+                            <section class="admin-paper-row @modTone" data-paper>
+                                <div class="paper-row-name">
+                                    <span class="paper-dot" aria-hidden="true"></span>
+                                    <div>
+                                        <strong>@module.Name</strong>
+                                        <span>@(isMixed ? $"汇总三模块共 {module.PublishedCount} 题" : $"已上架 {module.PublishedCount} 题")</span>
+                                    </div>
+                                </div>
+
+                                <div class="paper-row-mode">
+                                    <div class="admin-seg">
+                                        <label class="@(sample ? "ghost" : "seg-on")"><input type="radio" name="mode-@module.Code" value="all"@(!sample ? " checked" : "") />全部出完</label>
+                                        <label class="@(sample ? "seg-on" : "ghost")"><input type="radio" name="mode-@module.Code" value="sample"@(sample ? " checked" : "") />抽题</label>
+                                    </div>
+                                    <label class="admin-draw-count" data-draw hidden="@(!sample)">
+                                        <span>抽取</span>
+                                        <input type="number" name="count-@module.Code" min="1" max="500" value="@module.SampleCount" />
+                                        <span>题</span>
+                                    </label>
+                                    <span class="paper-mode-hint" data-all-hint hidden="@sample">一次出完当前全部上架题</span>
+                                </div>
+
+                                <label class="paper-row-duration">
+                                    <span>时长</span>
+                                    <input type="number" name="minutes-@module.Code" min="1" max="240" value="@module.DurationMinutes" />
+                                    <span>分钟</span>
+                                </label>
+
+                                <div class="paper-row-open">
+                                    <label class="admin-paper-toggle@(module.IsOpen ? "" : " off")">
+                                        <span class="paper-open-text" data-open>@(module.IsOpen ? "已开放" : "未开放")</span>
+                                        <input type="checkbox" name="open-@module.Code" value="true" data-open-box checked="@module.IsOpen" />
+                                        <span class="paper-switch" aria-hidden="true"></span>
+                                    </label>
+                                </div>
+                            </section>
+                        }
+                    </div>
+
+                    <div class="admin-paper-board-footer module-actions">
+                        <a class="button ghost" asp-page="/Quiz/Upload">去上传与管理题库</a>
+                        <button type="submit">保存答题设置</button>
+                    </div>
+                </form>
+                <script>
+                    document.querySelectorAll("[data-paper]").forEach((card) => {
+                        const sync = () => {
+                            const sample = card.querySelector('input[value="sample"]')?.checked;
+                            const draw = card.querySelector("[data-draw]");
+                            const allHint = card.querySelector("[data-all-hint]");
+                            if (draw) draw.hidden = !sample;
+                            if (allHint) allHint.hidden = !!sample;
+                            const box = card.querySelector("[data-open-box]");
+                            const label = card.querySelector("[data-open]");
+                            const pill = box?.closest(".admin-paper-toggle");
+                            if (label && box) {
+                                label.textContent = box.checked ? "已开放" : "未开放";
+                                pill?.classList.toggle("off", !box.checked);
+                            }
+                            card.querySelectorAll(".admin-seg label").forEach((item) => {
+                                const input = item.querySelector("input");
+                                item.classList.toggle("seg-on", !!input?.checked);
+                                item.classList.toggle("ghost", !input?.checked);
+                            });
+                        };
+                        card.addEventListener("change", sync);
+                    });
+                </script>
+            </div>
+        }
+    </div>
+</div>
