@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+.vs/
+*.user
+App_Data/
+wwwroot/uploads/
+packages/
+TestResults/
+*.log
