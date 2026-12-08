@@ -1,0 +1,86 @@
+<div class="code-editor-panel" data-code-editor hidden>
+    <div class="code-editor-bar">
+        <div class="code-editor-meta">
+            <span class="code-editor-title">
+                <span class="code-editor-badge" aria-hidden="true">&lt;/&gt;</span>
+                <span data-code-editor-heading>添加代码块</span>
+            </span>
+            <div class="code-language" data-language-picker>
+                <button class="code-language-trigger" type="button" data-language-trigger aria-haspopup="listbox" aria-expanded="false" aria-label="选择代码语言">
+                    <span class="code-language-dot is-auto" data-language-dot aria-hidden="true"></span>
+                    <span data-language-label>自动识别</span>
+                    <svg class="code-language-caret" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="m6 8 4 4 4-4" />
+                    </svg>
+                </button>
+                <div class="code-language-menu" data-language-menu role="listbox" hidden>
+                    <input class="code-language-search" type="search" data-language-search placeholder="搜索 34+ 语言或输入自定义语言（如 rs / yml / halcon）" autocomplete="off" />
+                    <div class="code-language-quick" data-language-quick>
+                        <div class="code-language-group-title">智能与最近使用</div>
+                        <div class="code-language-chips" data-language-recent></div>
+                    </div>
+                    <div class="code-language-groups" data-language-groups>
+                        <div class="code-language-group" data-language-group>
+                            <div class="code-language-group-title">后端与系统</div>
+                            <div class="code-language-grid" data-language-grid>
+                                <button type="button" role="option" data-language-value="csharp" data-language-alias="cs dotnet c#">C#</button>
+                                <button type="button" role="option" data-language-value="c" data-language-alias="clang h">C</button>
+                                <button type="button" role="option" data-language-value="cpp" data-language-alias="cxx hpp cc c++">C++</button>
+                                <button type="button" role="option" data-language-value="java" data-language-alias="jvm">Java</button>
+                                <button type="button" role="option" data-language-value="kotlin" data-language-alias="kt kts android">Kotlin</button>
+                                <button type="button" role="option" data-language-value="python" data-language-alias="py">Python</button>
+                                <button type="button" role="option" data-language-value="go" data-language-alias="golang">Go</button>
+                                <button type="button" role="option" data-language-value="rust" data-language-alias="rs cargo">Rust</button>
+                                <button type="button" role="option" data-language-value="php" data-language-alias="php">PHP</button>
+                                <button type="button" role="option" data-language-value="ruby" data-language-alias="rb rails">Ruby</button>
+                                <button type="button" role="option" data-language-value="swift" data-language-alias="ios swift">Swift</button>
+                                <button type="button" role="option" data-language-value="objectivec" data-language-alias="objc oc m mm">Objective-C</button>
+                                <button type="button" role="option" data-language-value="vbnet" data-language-alias="vb vb.net">VB.NET</button>
+                                <button type="button" role="option" data-language-value="lua" data-language-alias="lua">Lua</button>
+                                <button type="button" role="option" data-language-value="perl" data-language-alias="pl perl">Perl</button>
+                                <button type="button" role="option" data-language-value="r" data-language-alias="rlang stats">R</button>
+                                <button type="button" role="option" data-language-value="wasm" data-language-alias="wat webassembly">WebAssembly</button>
+                            </div>
+                        </div>
+                        <div class="code-language-group" data-language-group>
+                            <div class="code-language-group-title">前端与标记</div>
+                            <div class="code-language-grid" data-language-grid>
+                                <button type="button" role="option" data-language-value="javascript" data-language-alias="js jsx node mjs">JavaScript</button>
+                                <button type="button" role="option" data-language-value="typescript" data-language-alias="ts tsx">TypeScript</button>
+                                <button type="button" role="option" data-language-value="html" data-language-alias="htm vue">HTML</button>
+                                <button type="button" role="option" data-language-value="css" data-language-alias="style">CSS</button>
+                                <button type="button" role="option" data-language-value="scss" data-language-alias="sass">SCSS</button>
+                                <button type="button" role="option" data-language-value="less" data-language-alias="less">Less</button>
+                                <button type="button" role="option" data-language-value="xml" data-language-alias="xaml svg csproj">XML</button>
+                                <button type="button" role="option" data-language-value="markdown" data-language-alias="md">Markdown</button>
+                                <button type="button" role="option" data-language-value="graphql" data-language-alias="gql">GraphQL</button>
+                            </div>
+                        </div>
+                        <div class="code-language-group" data-language-group>
+                            <div class="code-language-group-title">数据、配置与运维</div>
+                            <div class="code-language-grid" data-language-grid>
+                                <button type="button" role="option" data-language-value="sql" data-language-alias="tsql mysql pgsql">SQL</button>
+                                <button type="button" role="option" data-language-value="json" data-language-alias="config jsonc">JSON</button>
+                                <button type="button" role="option" data-language-value="yaml" data-language-alias="yml k8s">YAML</button>
+                                <button type="button" role="option" data-language-value="ini" data-language-alias="toml conf env">INI / TOML</button>
+                                <button type="button" role="option" data-language-value="shell" data-language-alias="sh bash zsh ps1 powershell">Shell</button>
+                                <button type="button" role="option" data-language-value="makefile" data-language-alias="make">Makefile</button>
+                                <button type="button" role="option" data-language-value="diff" data-language-alias="patch git">Diff</button>
+                                <button type="button" role="option" data-language-value="text" data-language-alias="txt plain log">纯文本</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="code-language-custom" data-language-custom hidden></button>
+                </div>
+                <input type="hidden" name="sourceLanguage" value="auto" data-source-language />
+            </div>
+            <span class="code-editor-lines" data-code-editor-lines>共 0 行</span>
+        </div>
+        <div class="code-editor-actions">
+            <button class="code-editor-cancel" type="button" data-code-editor-cancel>取消</button>
+            <button class="code-editor-save" type="button" data-code-editor-save>放入代码窗口</button>
+        </div>
+    </div>
+    <div data-code-editor-host></div>
+</div>
+<div class="composer-code-tray" data-code-tray hidden></div>

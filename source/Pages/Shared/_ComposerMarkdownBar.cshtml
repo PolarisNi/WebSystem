@@ -1,0 +1,26 @@
+@model bool
+<div class="composer-md-bar" data-md-bar>
+    <div class="composer-md-tools" data-md-tools>
+        <button type="button" data-md-action="h2" title="二级标题">H</button>
+        <button type="button" data-md-action="bold" title="粗体"><strong>B</strong></button>
+        <button type="button" data-md-action="italic" title="斜体"><em>I</em></button>
+        <button type="button" data-md-action="strike" title="删除线"><s>S</s></button>
+        <button type="button" data-md-action="code" title="行内代码" class="md-code-btn">`code`</button>
+        <button type="button" data-md-action="quote" title="引用">引用</button>
+        <button type="button" data-md-action="ul" title="无序列表">列表</button>
+        <button type="button" data-md-action="task" title="任务清单">清单</button>
+        <button type="button" data-md-action="table" title="表格">表格</button>
+        <button type="button" data-md-action="link" title="链接">链接</button>
+    </div>
+    @if (Model)
+    {
+        <div class="composer-mode-switch" role="tablist" aria-label="回复编辑模式">
+            <button type="button" role="tab" aria-selected="true" class="active" data-md-mode="edit">编辑</button>
+            <button type="button" role="tab" aria-selected="false" data-md-mode="preview">预览</button>
+        </div>
+    }
+    else
+    {
+        <span class="composer-md-tag">Markdown</span>
+    }
+</div>

@@ -1,0 +1,346 @@
+@using WebSystem.Services
+@inject WorkspaceService WorkspaceService
+@inject OnlinePresenceService PresenceService
+@inject ChatService ChatService
+@{
+    var currentUser = User.ToCurrentUser();
+    var page = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    var isLoginPage = string.Equals(page, "/Login", StringComparison.OrdinalIgnoreCase);
+    var isDocumentPage = page == "/Document";
+    var isChat = page == "/Chat";
+    var hideRightRail = isDocumentPage || isChat;
+    var isForum = page == "/Posts" || page == "/Post";
+    var isNotifications = page == "/Notifications";
+    var isTables = page == "/Documents" || page == "/Document";
+    var isQuiz = page.StartsWith("/Quiz", StringComparison.OrdinalIgnoreCase);
+    var isAdmin = page == "/Admin";
+    var unreadNotificationCount = currentUser is null ? 0 : await WorkspaceService.GetUnreadNotificationCountAsync(currentUser);
+    var unreadChatCount = currentUser is null ? 0 : await ChatService.GetTotalUnreadCountAsync(currentUser.Id);
+    var onlineUsers = currentUser is null ? Array.Empty<OnlineUser>() : PresenceService.GetOnlineUsers(currentUser.Id);
+    var announcements = currentUser is null || hideRightRail ? Array.Empty<AnnouncementSummary>() : await WorkspaceService.GetAnnouncementsAsync(20);
+    var userLogo = AvatarTheme.InitialFor(currentUser?.DisplayName, currentUser?.UserName);
+    var userAvatarStyle = currentUser is null ? "" : AvatarTheme.StyleFor(currentUser);
+    var bodyClass = isLoginPage ? "login-body" : isDocumentPage ? "table-body" : isChat ? "chat-body" : "";
+    const int onlinePreviewLimit = 8;
+    const int announcementPreviewLimit = 3;
+    var onlineOverflow = Math.Max(0, onlineUsers.Count - onlinePreviewLimit);
+    var announcementOverflow = Math.Max(0, announcements.Count - announcementPreviewLimit);
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - 论坛 · 知识库</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="~/img/favicon.png" asp-append-version="true" />
+    <link rel="shortcut icon" href="~/favicon.ico" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+    @if (isForum || isChat)
+    {
+        <link rel="stylesheet" href="~/lib/codemirror/codemirror.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/lib/highlight.js/github.min.css" asp-append-version="true" />
+    }
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (isChat)
+    {
+        <link rel="stylesheet" href="~/css/chat.css" asp-append-version="true" />
+    }
+    @if (isQuiz)
+    {
+        <link rel="stylesheet" href="~/css/quiz.css" asp-append-version="true" />
+    }
+    @if (isAdmin || isQuiz)
+    {
+        <link rel="stylesheet" href="~/css/admin-perm.css" asp-append-version="true" />
+    }
+</head>
+<body class="@bodyClass">
+    @if (!isLoginPage && !isDocumentPage)
+    {
+        <script>try{if(localStorage.getItem('websystem.sidebarPinned')==='1'&&window.innerWidth>=1280){document.body.classList.add('sidebar-pinned');}if(!location.hash){var s=sessionStorage.getItem('websystem.scrollKeep');if(s){var p=JSON.parse(s);if(p&&p.path===location.pathname&&(Date.now()-p.ts)<15000&&'scrollRestoration'in history){history.scrollRestoration='manual';}}}}catch{}</script>
+    }
+    @if (isLoginPage)
+    {
+        @RenderBody()
+    }
+    else
+    {
+        <div class="app-shell">
+            <aside class="x-sidebar" data-sidebar>
+                <div class="x-sidebar-head">
+                    <a class="x-logo" asp-page="/Posts" aria-label="在线协同平台">
+                        <span class="x-logo-mark" aria-hidden="true"></span>
+                        <span class="x-logo-copy">
+                            <span class="x-logo-text">知识库</span>
+                            <em class="x-logo-sub">WebSystem</em>
+                        </span>
+                    </a>
+                    @if (!isDocumentPage)
+                    {
+                        <button class="x-sidebar-pin" type="button" data-sidebar-pin aria-label="固定/取消固定左侧导航栏" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v6l-2 4v2h5v5l1 1 1-1v-5h5v-2l-2-4V4H9z" /></svg>
+                        </button>
+                    }
+                </div>
+                <div class="x-sidebar-divider" aria-hidden="true"></div>
+                <nav>
+                    <a class="@(isForum ? "active" : "")" asp-page="/Posts" aria-label="论坛动态">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M5 9h15" /><path d="M4 15h15" /><path d="M10 4 8 20" /><path d="M16 4l-2 16" /></svg>
+                        </span>
+                        <span class="nav-label">论坛</span>
+                    </a>
+                    <a class="@(isChat ? "active" : "")" asp-page="/Chat" aria-label="即时聊天" data-chat-nav-link>
+                        <span class="nav-icon nav-icon-with-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg>
+                            <span class="nav-badge" data-chat-nav-badge hidden="@(unreadChatCount <= 0)">@(unreadChatCount > 99 ? "99+" : unreadChatCount)</span>
+                        </span>
+                        <span class="nav-label">聊天</span>
+                        <span class="nav-label-count" data-chat-nav-label-count hidden="@(unreadChatCount <= 0)">@(unreadChatCount > 99 ? "99+" : unreadChatCount)</span>
+                    </a>
+                    <a class="@(isNotifications ? "active" : "")" asp-page="/Notifications" aria-label="消息通知">
+                        <span class="nav-icon nav-icon-with-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
+                            @if (unreadNotificationCount > 0)
+                            {
+                                <span class="nav-badge">@(unreadNotificationCount > 99 ? "99+" : unreadNotificationCount)</span>
+                            }
+                        </span>
+                        <span class="nav-label">通知</span>
+                        @if (unreadNotificationCount > 0)
+                        {
+                            <span class="nav-label-count">@(unreadNotificationCount > 99 ? "99+" : unreadNotificationCount)</span>
+                        }
+                    </a>
+                    <a class="@(isTables ? "active" : "")" asp-page="/Documents" aria-label="在线表格">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.2" /><path d="M4 10h16" /><path d="M10 10v10" /></svg>
+                        </span>
+                        <span class="nav-label">表格</span>
+                    </a>
+                    <a class="@(isQuiz ? "active" : "")" asp-page="/Quiz/Index" aria-label="答题">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.2" /><path d="M8.5 8.5h7" /><path d="M8.5 12.5h7" /><path d="M8.5 16.5h4.5" /></svg>
+                        </span>
+                        <span class="nav-label">答题</span>
+                    </a>
+                    @if (currentUser?.IsAdmin == true)
+                    {
+                        <a class="@(isAdmin ? "active" : "")" asp-page="/Admin" aria-label="权限管理">
+                            <span class="nav-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" /><path d="M9.5 12l1.8 1.8L15 10" /></svg>
+                            </span>
+                            <span class="nav-label">权限</span>
+                        </a>
+                    }
+                </nav>
+
+                @if (currentUser is not null)
+                {
+                    <div class="account-menu-wrap">
+                        <button class="account-chip" type="button" data-account-trigger aria-expanded="false">
+                            <span class="avatar" style="@userAvatarStyle">@userLogo</span>
+                            <span class="account-copy">
+                                <strong>@currentUser.DisplayName</strong>
+                                <em>@currentUser.UserName@(currentUser.IsAdmin ? " · 管理员" : "")</em>
+                            </span>
+                        </button>
+                        <div class="account-popover" data-account-popover>
+                            <div class="account-popover-head">
+                                <span class="avatar" style="@userAvatarStyle">@userLogo</span>
+                                <div>
+                                    <strong>@currentUser.DisplayName</strong>
+                                    <em>@currentUser.UserName@(currentUser.IsAdmin ? " · 管理员" : " · 成员")</em>
+                                </div>
+                            </div>
+                            <form method="post" asp-page="/Login" asp-page-handler="Logout">
+                                <button type="submit" class="account-logout-btn">登出当前账号</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </aside>
+
+            <main class="app-content">
+                @RenderBody()
+            </main>
+
+            @if (!hideRightRail)
+            {
+                <aside class="right-rail" data-online-rail>
+                    <section class="rail-card online-card" data-online-card>
+                        <div class="online-card-head">
+                            <div class="rail-title-group">
+                                <span class="online-pulse" aria-hidden="true"></span>
+                                <h2>在线成员</h2>
+                            </div>
+                            <span class="rail-count-pill is-live"><strong data-online-count>@onlineUsers.Count</strong> 人在线</span>
+                        </div>
+                        <div class="online-avatar-row" data-online-users data-online-limit="@onlinePreviewLimit">
+                            @for (var i = 0; i < onlineUsers.Count; i++)
+                            {
+                                var onlineUser = onlineUsers[i];
+                                <span class="online-member-chip @(onlineUser.IsCurrentUser ? "current" : "") @(i >= onlinePreviewLimit ? "is-overflow" : "")">
+                                    <span class="avatar online-avatar @(onlineUser.IsCurrentUser ? "current" : "")"
+                                          style="@AvatarTheme.StyleFor(onlineUser.AvatarHue)">@onlineUser.Initial</span>
+                                    <span class="online-member-name">@onlineUser.DisplayName</span>
+                                    @if (onlineUser.IsCurrentUser)
+                                    {
+                                        <em class="online-member-me">(我)</em>
+                                    }
+                                </span>
+                            }
+                            @if (onlineOverflow > 0)
+                            {
+                                <button type="button" class="online-more-pill" data-online-expand>+@onlineOverflow 人 ▾</button>
+                            }
+                        </div>
+                        <button type="button" class="rail-expand-btn" data-online-collapse hidden>收起在线列表 ▴</button>
+                    </section>
+
+                    <section class="rail-card announcement-rail-card" data-announcement-card>
+                        <div class="rail-card-head">
+                            <div class="rail-title-group">
+                                <span class="rail-icon-badge" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
+                                </span>
+                                <h2>公告栏</h2>
+                            </div>
+                            @if (announcements.Count > 0)
+                            {
+                                <span class="rail-count-pill">@announcements.Count 条</span>
+                            }
+                        </div>
+                        @if (announcements.Count == 0)
+                        {
+                            <p class="rail-empty">暂无系统公告</p>
+                        }
+                        else
+                        {
+                            <div class="announcement-rail-list" data-announcement-list data-announcement-limit="@announcementPreviewLimit">
+                                @for (var i = 0; i < announcements.Count; i++)
+                                {
+                                    var announcement = announcements[i];
+                                    var attachmentCount = announcement.Attachments.Count;
+                                    <button class="announcement-rail-item @(i == 0 ? "is-latest" : "") @(i >= announcementPreviewLimit ? "is-overflow" : "")" type="button" data-announcement-open>
+                                        <div class="announcement-item-top">
+                                            @if (i == 0)
+                                            {
+                                                <span class="announcement-latest-badge">最新</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="announcement-index-tag">#@(announcements.Count - i)</span>
+                                            }
+                                            <span class="announcement-item-time">@announcement.UpdatedAt.ToLocalTime().ToString("MM-dd HH:mm")</span>
+                                        </div>
+                                        <strong data-announcement-title>@announcement.Title</strong>
+                                        <span data-announcement-summary>@announcement.Body</span>
+                                        <div class="announcement-item-foot">
+                                            <em class="announcement-item-author">@announcement.Author</em>
+                                            @if (attachmentCount > 0)
+                                            {
+                                                <span class="announcement-attach-badge">📎 @attachmentCount 附件</span>
+                                            }
+                                        </div>
+                                        <em data-announcement-meta hidden>@announcement.Author · @announcement.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</em>
+                                        <span data-announcement-body hidden>@announcement.Body</span>
+                                        <span data-announcement-images hidden>
+                                            @foreach (var image in announcement.Attachments.Where(x => x.DisplayKind == "image"))
+                                            {
+                                                <span data-announcement-image
+                                                      data-src="@image.StoredPath"
+                                                      data-name="@image.FileName"
+                                                      data-download="/announcement-attachments/@image.Id/download"></span>
+                                            }
+                                        </span>
+                                        <span data-announcement-files hidden>
+                                            @foreach (var file in announcement.Attachments.Where(x => x.DisplayKind != "image"))
+                                            {
+                                                <span data-announcement-file
+                                                      data-name="@file.FileName"
+                                                      data-size="@FormatFileSize(file.FileSize)"
+                                                      data-download="/announcement-attachments/@file.Id/download"></span>
+                                            }
+                                        </span>
+                                        @if (announcement.Attachments.Any(x => x.DisplayKind == "image"))
+                                        {
+                                            <span data-announcement-zip hidden>/announcements/@announcement.Id/images.zip</span>
+                                        }
+                                    </button>
+                                }
+                            </div>
+                            @if (announcementOverflow > 0)
+                            {
+                                <button type="button"
+                                        class="rail-expand-btn"
+                                        data-announcement-toggle
+                                        data-rest-count="@announcementOverflow"
+                                        data-total-count="@announcements.Count">
+                                    展开其余 @announcementOverflow 条公告（共 @announcements.Count 条）▾
+                                </button>
+                            }
+                        }
+                    </section>
+                </aside>
+            }
+        </div>
+        @if (!isDocumentPage)
+        {
+            <div class="announcement-modal" data-announcement-modal hidden>
+                <button class="announcement-modal-backdrop" type="button" data-announcement-close aria-label="关闭公告"></button>
+                <article class="announcement-dialog" role="dialog" aria-modal="true" aria-labelledby="announcement-dialog-title">
+                    <div class="announcement-dialog-topbar">
+                        <div class="announcement-dialog-badges">
+                            <span class="announcement-dialog-tag">系统公告</span>
+                            <span class="announcement-dialog-meta" data-announcement-dialog-meta></span>
+                        </div>
+                        <button class="announcement-close" type="button" data-announcement-close aria-label="关闭公告">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg>
+                        </button>
+                    </div>
+                    <div class="announcement-dialog-content">
+                        <h2 id="announcement-dialog-title" data-announcement-dialog-title></h2>
+                        <p data-announcement-dialog-body></p>
+                        <div class="announcement-dialog-images" data-announcement-dialog-images hidden></div>
+                        <div class="announcement-dialog-files" data-announcement-dialog-files hidden></div>
+                    </div>
+                </article>
+            </div>
+        }
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+    @if (isForum || isChat)
+    {
+        <script src="~/lib/codemirror/codemirror.js" asp-append-version="true"></script>
+        <script src="~/lib/codemirror/mode/xml/xml.js" asp-append-version="true"></script>
+        <script src="~/lib/codemirror/mode/javascript/javascript.js" asp-append-version="true"></script>
+        <script src="~/lib/codemirror/mode/css/css.js" asp-append-version="true"></script>
+        <script src="~/lib/codemirror/mode/htmlmixed/htmlmixed.js" asp-append-version="true"></script>
+        <script src="~/lib/codemirror/mode/clike/clike.js" asp-append-version="true"></script>
+        <script src="~/lib/codemirror/mode/python/python.js" asp-append-version="true"></script>
+        <script src="~/lib/codemirror/mode/go/go.js" asp-append-version="true"></script>
+        <script src="~/lib/codemirror/mode/sql/sql.js" asp-append-version="true"></script>
+        <script src="~/lib/codemirror/mode/shell/shell.js" asp-append-version="true"></script>
+        <script src="~/lib/highlight.js/highlight.min.js" asp-append-version="true"></script>
+    }
+    @if (!isLoginPage && !isDocumentPage && currentUser is not null)
+    {
+        <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    }
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (isChat)
+    {
+        <script src="~/js/chat.js" asp-append-version="true"></script>
+    }
+</body>
+</html>
+
+@functions {
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024d:0.#} KB";
+        return $"{bytes / 1024d / 1024d:0.#} MB";
+    }
+}
