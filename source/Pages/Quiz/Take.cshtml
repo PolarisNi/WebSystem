@@ -1,0 +1,156 @@
+@page
+@model WebSystem.Pages.QuizTakeModel
+@using WebSystem.Services
+@{
+    var session = Model.Session!;
+    var item = session.Item;
+    var number = session.Index + 1;
+    var remaining = Math.Max(0, session.Total - session.Answered);
+    var otherAnswered = Math.Max(0, session.Answered - (item.Selected.Count > 0 ? 1 : 0));
+    var isLast = session.Index >= session.Total - 1;
+    var multiple = item.QuestionType == "multiple";
+    var pct = session.Total > 0 ? (int)Math.Round(session.Answered * 100d / session.Total) : 0;
+}
+<div class="x-column quiz-pad quiz-take-page">
+    <form id="quiz-form" method="post">
+        <input type="hidden" name="attempt" value="@session.AttemptId" />
+        <input type="hidden" name="index" value="@session.Index" />
+        <input type="hidden" name="itemId" value="@item.ItemId" />
+        <div class="sticky-bar quiz-sticky-bar quiz-exam-header">
+            <div class="quiz-exam-head-left">
+                <span class="quiz-exam-badge @(session.IsPractice ? "is-practice" : "")" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+                </span>
+                <div>
+                    @if (session.IsPractice)
+                    {
+                        <h1>再练错题 <span class="role-tag">再练中</span></h1>
+                        <span>第 @number / @session.Total 题 · @QuizRules.TypeHint(item.QuestionType)。本次再练不计排名，交卷前不显示答案和解析</span>
+                    }
+                    else
+                    {
+                        <h1>@session.ModuleName <span class="quiz-exam-step">第 @number / @session.Total 题</span></h1>
+                        <span>@QuizRules.TypeHint(item.QuestionType) · 交卷前不显示答案和解析</span>
+                    }
+                </div>
+            </div>
+            <div class="bar-actions quiz-exam-head-right">
+                @if (!session.IsPractice && session.DeadlineAt is DateTime deadline)
+                {
+                    var left = deadline - DateTime.UtcNow;
+                    if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+                    var text = $"{(int)left.TotalMinutes}:{left.Seconds:00}";
+                    <button class="quiz-timer" type="button" data-quiz-deadline="@(new DateTimeOffset(deadline).ToUnixTimeMilliseconds())" title="剩余作答时间">@text</button>
+                }
+                else
+                {
+                    <span class="role-tag quiz-practice-tag">不计排名</span>
+                }
+                <button class="button" type="submit" name="nav" value="submit" data-quiz-submit>交卷</button>
+            </div>
+        </div>
+
+        <div class="quiz-canvas quiz-exam-layout">
+            <div class="quiz-exam-main">
+                <section class="question-card">
+                    <div class="q-meta">
+                        <div class="q-meta-pills">
+                            <span class="pill accent">@QuizRules.TypeName(item.QuestionType)</span>
+                            <span class="pill">@item.Score 分</span>
+                            <span class="pill is-mod">@item.ModuleName</span>
+                        </div>
+                        <span class="q-meta-index">题目 #@number.ToString("00")</span>
+                    </div>
+                    <p class="q-stem">@item.Stem</p>
+                    @if (!string.IsNullOrEmpty(item.ImagePath))
+                    {
+                        <div class="q-image"><img src="@item.ImagePath" alt="题目配图" /></div>
+                    }
+                    <div class="q-options @(multiple ? "is-multiple" : "is-single")">
+                        @foreach (var choice in item.Choices)
+                        {
+                            var selected = item.Selected.Contains(choice.Key);
+                            <label class="quiz-option@(selected ? " selected" : "")">
+                                <input type="@(multiple ? "checkbox" : "radio")" name="choice" value="@choice.Key"@(selected ? " checked" : "") />
+                                <span class="opt-key">@choice.Key</span>
+                                <span class="opt-body">@choice.Body</span>
+                                <span class="opt-selected-mark" aria-hidden="true">✓</span>
+                            </label>
+                        }
+                    </div>
+                </section>
+                <div class="question-nav">
+                    <button class="button ghost" type="submit" name="nav" value="prev"@(session.Index == 0 ? " disabled" : "")>← 上一题</button>
+                    <span class="quiz-nav-hint">点击选项自动记录，也可通过右侧答题卡随时跳转</span>
+                    @if (isLast)
+                    {
+                        <button class="button" type="submit" name="nav" value="submit" data-quiz-submit>交卷</button>
+                    }
+                    else
+                    {
+                        <button class="button" type="submit" name="nav" value="next" data-quiz-next>下一题 →</button>
+                    }
+                </div>
+            </div>
+
+            <aside class="quiz-exam-sidebar">
+                <div class="quiz-sheet-card">
+                    <div class="quiz-sheet-head">
+                        <strong>答题卡</strong>
+                        <span class="quiz-sheet-pill"><span data-answered-pill>@session.Answered</span> / @session.Total</span>
+                    </div>
+                    <div class="quiz-progress-bar" data-quiz-progress data-total="@session.Total" data-other-answered="@otherAnswered">
+                        <div class="quiz-progress-track">
+                            <span class="quiz-progress-fill" data-quiz-progress-fill style="width:@pct%"></span>
+                        </div>
+                        <div class="quiz-progress-copy">
+                            已答 <strong data-answered-count>@session.Answered</strong> 题，还有 <strong data-remaining-count>@remaining</strong> 题@(session.IsPractice ? " · 来自错题记录" : "")
+                        </div>
+                    </div>
+                    <div class="quiz-nav-strip" aria-label="题号导航">
+                        @foreach (var nav in session.NavItems)
+                        {
+                            var isCurrent = nav.Index == session.Index;
+                            <button type="submit"
+                                    name="jump"
+                                    value="@nav.Index"
+                                    class="quiz-num@(isCurrent ? " current" : "")@(nav.Answered ? " answered" : "")"
+                                    data-quiz-num="@nav.Number"
+                                    aria-current="@(isCurrent ? "step" : null)"
+                                    title="第 @nav.Number 题@(nav.Answered ? "（已答）" : "（未答）")">@nav.Number</button>
+                        }
+                    </div>
+                    <div class="quiz-sheet-legend" aria-hidden="true">
+                        <span><i class="leg-dot is-cur"></i>当前题</span>
+                        <span><i class="leg-dot is-ans"></i>已答</span>
+                        <span><i class="leg-dot is-todo"></i>未答</span>
+                    </div>
+                    <button class="button quiz-sheet-submit" type="submit" name="nav" value="submit" data-quiz-submit>立即交卷</button>
+                </div>
+            </aside>
+        </div>
+
+        <div class="quiz-modal" data-quiz-modal hidden role="dialog" aria-modal="true" aria-labelledby="quiz-modal-title">
+            <button class="quiz-modal-backdrop" type="button" data-quiz-modal-close aria-label="关闭提醒"></button>
+            <div class="quiz-modal-dialog">
+                <div class="quiz-modal-head">
+                    <span class="quiz-modal-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16h.01" /></svg>
+                    </span>
+                    <div class="quiz-modal-copy">
+                        <h2 id="quiz-modal-title" data-quiz-modal-title>本题尚未作答</h2>
+                        <p data-quiz-modal-desc>跳过后可随时通过右侧答题卡返回补答，确定进入下一题吗？</p>
+                    </div>
+                </div>
+                <div class="quiz-modal-actions">
+                    <button class="button ghost" type="button" data-quiz-modal-close data-quiz-modal-cancel>留在当前题</button>
+                    <button class="button" type="submit" name="nav" value="next" data-quiz-confirm-skip hidden>跳过本题</button>
+                    <button class="button" type="submit" name="nav" value="submit" data-quiz-confirm-submit hidden>仍要交卷</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <script src="~/js/quiz.js" asp-append-version="true"></script>
+}

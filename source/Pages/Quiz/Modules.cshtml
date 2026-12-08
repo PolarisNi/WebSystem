@@ -1,0 +1,66 @@
+@page
+@model WebSystem.Pages.QuizModulesModel
+@using WebSystem.Services
+<div class="x-column quiz-pad quiz-modules-page">
+    <div class="sticky-bar quiz-sticky-bar">
+        <div>
+            <h1>答题</h1>
+            <span>选择一个模块开始，可重复作答，排名按各模块历史最高分计算</span>
+        </div>
+        <div class="bar-actions">
+            <a class="button ghost" asp-page="/Quiz/Index">返回</a>
+            <a class="button ghost" asp-page="/Quiz/Leaderboard">查看排名</a>
+        </div>
+    </div>
+    <div class="quiz-canvas">
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <p class="quiz-error">@Model.Error</p>
+        }
+        <div class="module-grid">
+            @foreach (var card in Model.Modules)
+            {
+                var ordinal = QuizRules.OrdinalName(card.SortOrder);
+                var isMixed = card.Code == QuizRules.Mixed;
+                var isOngoing = card.OpenAttemptId is not null;
+                var statusText = !card.IsOpen ? "未开放" : isOngoing ? "有进行中答卷" : isMixed ? "全模块随机" : "已开放";
+                var statusCls = !card.IsOpen ? "is-closed" : isOngoing ? "is-ongoing" : isMixed ? "is-mixed" : "is-open";
+                var toneCls = $"mod-{card.Code}";
+                <section class="module-card @toneCls@(isMixed ? " is-featured" : "")">
+                    <div class="module-card-top">
+                        <div class="module-kicker">
+                            <i class="module-kicker-bar" aria-hidden="true"></i>
+                            <span>@ordinal</span>
+                        </div>
+                        <span class="module-status-pill @statusCls">@statusText</span>
+                    </div>
+                    <h2>@card.Name</h2>
+                    <div class="module-stats">
+                        <span class="module-stat-cell"><em>已上架</em><strong>@card.PublishedCount 题</strong></span>
+                        <span class="module-stat-cell"><em>组卷方式</em><strong>@QuizRules.DrawLabel(card.DrawMode, card.SampleCount)</strong></span>
+                        <span class="module-stat-cell"><em>考试时长</em><strong>@card.DurationMinutes 分钟</strong></span>
+                        <span class="module-stat-cell"><em>我的最高分</em><strong class="is-score">@(card.BestScore is int best ? $"{best} 分" : "尚未作答")</strong></span>
+                    </div>
+                    <div class="module-actions">
+                        @if (card.IsOpen)
+                        {
+                            <form method="post" asp-page-handler="Start" class="module-start-form">
+                                <input type="hidden" name="module" value="@card.Code" />
+                                <button type="submit" class="@(isOngoing ? "is-continue" : "")">@(isOngoing ? "继续答题" : card.BestScore is null ? "开始答题" : "再答一次")</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <button type="button" disabled>未开放</button>
+                        }
+                        @if (card.LastAttemptId is int last)
+                        {
+                            <a class="button ghost" asp-page="/Quiz/Result" asp-route-attempt="@last">查看上次结果</a>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+        <p class="quiz-foot">混合答题将从视觉算法、编程语言、硬件知识已上架题库中随机抽题，答对积分计入对应模块与总榜。提交前不显示答案和解析；倒计时结束将自动交卷。</p>
+    </div>
+</div>

@@ -1,0 +1,114 @@
+@page
+@model WebSystem.Pages.QuizLeaderboardModel
+@using WebSystem.Services
+@{
+    var board = Model.Board;
+    string TabClass(string code) => board.Board == code ? "button" : "button ghost";
+    int Bar(int score, int top) => top <= 0 ? 0 : (int)Math.Round(score * 100d / top);
+    var topScore = board.Rows.Count == 0 ? 0 : board.Rows.Max(row => row.Score);
+    var podium = board.Rows.Take(3).ToList();
+    QuizRankView? Second = podium.Count > 1 ? podium[1] : null;
+    QuizRankView? First = podium.Count > 0 ? podium[0] : null;
+    QuizRankView? Third = podium.Count > 2 ? podium[2] : null;
+    string When(DateTime? time) => time is null ? "—" : time.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+}
+<div class="x-column quiz-pad quiz-leaderboard-page">
+    <div class="sticky-bar quiz-sticky-bar">
+        <div>
+            <h1>答题排名</h1>
+        </div>
+        <a class="button ghost" asp-page="/Quiz/Modules">返回答题</a>
+    </div>
+    <div class="quiz-canvas">
+        <div class="rank-tabs">
+            <a class="@TabClass(QuizRules.Total)" asp-page="/Quiz/Leaderboard" asp-route-board="total">总榜</a>
+            <a class="@TabClass(QuizRules.Vision)" asp-page="/Quiz/Leaderboard" asp-route-board="vision">视觉算法</a>
+            <a class="@TabClass(QuizRules.Programming)" asp-page="/Quiz/Leaderboard" asp-route-board="programming">编程语言</a>
+            <a class="@TabClass(QuizRules.Hardware)" asp-page="/Quiz/Leaderboard" asp-route-board="hardware">硬件知识</a>
+        </div>
+        <div class="rank-rev">
+        <section class="me-card" aria-label="我的排名">
+            <div class="place-lg"><em>我的排名</em><strong>@board.Me.Rank</strong></div>
+            <div>
+                <h2>@board.Me.DisplayName · @board.Me.UserName</h2>
+                <p class="gap">@(board.Me.Rank <= 1 ? "当前是第一名。" : $"距上一名还差 {board.Me.Gap} 分，可重答后按最高分更新。")</p>
+                <div class="me-mods">
+                    <div class="me-mod"><span>视觉算法</span><span class="bar"><i style="--w:@Bar(board.Me.Vision, board.VisionTop)%"></i></span><b>@board.Me.Vision</b></div>
+                    <div class="me-mod"><span>编程语言</span><span class="bar"><i style="--w:@Bar(board.Me.Programming, board.ProgrammingTop)%"></i></span><b>@board.Me.Programming</b></div>
+                    <div class="me-mod"><span>硬件知识</span><span class="bar"><i style="--w:@Bar(board.Me.Hardware, board.HardwareTop)%"></i></span><b>@board.Me.Hardware</b></div>
+                </div>
+            </div>
+            <div class="me-score">
+                <div class="num" data-count="@board.Me.Score">@board.Me.Score</div>
+                <div class="unit">@(board.Board == QuizRules.Total ? "历史最高合计" : "历史最高分")</div>
+            </div>
+        </section>
+        @if (First is not null)
+        {
+            <section class="podium" aria-label="前三名">
+                @if (Second is not null)
+                {
+                    <article class="podium-card second">
+                        <div class="medal">2</div>
+                        <span class="avatar" style="@AvatarTheme.StyleFor(Second.AvatarHue)">@AvatarTheme.InitialFor(Second.DisplayName, Second.UserName)</span>
+                        <h3>@Second.DisplayName</h3>
+                        <div class="eid">@Second.UserName</div>
+                        <p class="score"><span data-count="@Second.Score">@Second.Score</span><span class="unit"> 分</span></p>
+                        <time>@When(Second.AchievedAt)</time>
+                    </article>
+                }
+                <article class="podium-card first">
+                    <div class="medal">1</div>
+                    <span class="avatar" style="@AvatarTheme.StyleFor(First.AvatarHue)">@AvatarTheme.InitialFor(First.DisplayName, First.UserName)</span>
+                    <h3>@First.DisplayName</h3>
+                    <div class="eid">@First.UserName</div>
+                    <p class="score"><span data-count="@First.Score">@First.Score</span><span class="unit"> 分</span></p>
+                    <time>@When(First.AchievedAt)</time>
+                </article>
+                @if (Third is not null)
+                {
+                    <article class="podium-card third">
+                        <div class="medal">3</div>
+                        <span class="avatar" style="@AvatarTheme.StyleFor(Third.AvatarHue)">@AvatarTheme.InitialFor(Third.DisplayName, Third.UserName)</span>
+                        <h3>@Third.DisplayName</h3>
+                        <div class="eid">@Third.UserName</div>
+                        <p class="score"><span data-count="@Third.Score">@Third.Score</span><span class="unit"> 分</span></p>
+                        <time>@When(Third.AchievedAt)</time>
+                    </article>
+                }
+            </section>
+        }
+        <div class="rank-list">
+            @foreach (var row in board.Rows)
+            {
+                <div class="rank-row@(row.IsMe ? " me" : "")">
+                    <span class="pos">@row.Rank</span>
+                    <span class="avatar" style="@AvatarTheme.StyleFor(row.AvatarHue)">@AvatarTheme.InitialFor(row.DisplayName, row.UserName)</span>
+                    <div class="who"><strong>@(row.IsMe ? $"{row.DisplayName}（我）" : row.DisplayName)</strong><em>@row.UserName</em></div>
+                    <div class="pts"><b data-count="@row.Score">@row.Score</b><span class="bar mini"><i style="--w:@Bar(row.Score, topScore)%"></i></span></div>
+                    <time>@When(row.AchievedAt)</time>
+                </div>
+            }
+        </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/lib/gsap/gsap.min.js" asp-append-version="true"></script>
+    <script src="~/lib/countup/countUp.umd.js" asp-append-version="true"></script>
+    <script>
+        if (window.gsap) {
+            window.gsap.from(".me-card", { y: 18, opacity: 0, duration: 0.45, ease: "power2.out" });
+            window.gsap.from(".podium-card", { y: 28, opacity: 0, duration: 0.55, stagger: 0.08, ease: "power2.out", delay: 0.05 });
+            window.gsap.from(".rank-row", { y: 14, opacity: 0, duration: 0.4, stagger: 0.035, ease: "power2.out", delay: 0.12 });
+        }
+        if (window.countUp && window.countUp.CountUp) {
+            document.querySelectorAll("[data-count]").forEach((el) => {
+                const end = Number(el.getAttribute("data-count"));
+                if (Number.isNaN(end)) return;
+                const counter = new window.countUp.CountUp(el, end, { duration: 1.1, separator: "" });
+                if (!counter.error) counter.start();
+            });
+        }
+    </script>
+}

@@ -1,0 +1,80 @@
+@page
+@model WebSystem.Pages.QuizWrongsModel
+@using WebSystem.Services
+@{
+    var data = Model.PageData;
+    string Tab(string? code) => data.ModuleCode == code ? "button" : "button ghost";
+}
+<div class="x-column quiz-pad quiz-wrongs-page">
+    <div class="sticky-bar quiz-sticky-bar">
+        <div>
+            <h1>错题记录</h1>
+        </div>
+        <div class="module-actions quiz-head-actions">
+            <form method="post" asp-page-handler="Practice">
+                <input type="hidden" name="module" value="@data.ModuleCode" />
+                <button type="submit"@(data.Items.Count == 0 ? " disabled" : "")>再练错题 (@data.Items.Count)</button>
+            </form>
+            <a class="button ghost" asp-page="/Quiz/Index">返回入口</a>
+        </div>
+    </div>
+    <div class="quiz-canvas">
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <p class="quiz-error">@Model.Error</p>
+        }
+        <section class="wrong-filter-card">
+            <div class="rank-tabs">
+                <a class="@Tab(null)" asp-page="/Quiz/Wrongs">全部 @data.Total</a>
+                <a class="@Tab(QuizRules.Vision)" asp-page="/Quiz/Wrongs" asp-route-module="vision">视觉算法 @data.Vision</a>
+                <a class="@Tab(QuizRules.Programming)" asp-page="/Quiz/Wrongs" asp-route-module="programming">编程语言 @data.Programming</a>
+                <a class="@Tab(QuizRules.Hardware)" asp-page="/Quiz/Wrongs" asp-route-module="hardware">硬件知识 @data.Hardware</a>
+            </div>
+            <div class="wrong-summary">
+                <span>共 <strong>@data.Items.Count</strong> 道错题</span>
+                @if (data.LatestAt is DateTime latest)
+                {
+                    <span>最近一次来自 @data.LatestModuleName · @latest.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                }
+            </div>
+        </section>
+        @if (data.Items.Count == 0)
+        {
+            <p class="quiz-empty">还没有错题。正式答题答错后会出现在这里。</p>
+        }
+        <div class="wrong-list">
+            @foreach (var item in data.Items)
+            {
+                <article class="wrong-card">
+                    <div class="wrong-top">
+                        <div class="wrong-tags-left">
+                            <span class="tag mod">@item.ModuleName</span>
+                            <span class="tag">@QuizRules.TypeName(item.QuestionType) · @item.Score 分</span>
+                            <span class="tag bad">答错 0 分</span>
+                        </div>
+                        <span class="wrong-time">@item.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                    </div>
+                    <h2>@item.Stem</h2>
+                    @if (!string.IsNullOrEmpty(item.ImagePath))
+                    {
+                        <div class="q-image"><img src="@item.ImagePath" alt="题目配图" /></div>
+                    }
+                    <div class="ans-row">
+                        <div class="ans bad"><em>✕ 你的答案</em><strong>@item.MyAnswer</strong></div>
+                        <div class="ans good"><em>✓ 正确答案</em><strong>@item.CorrectAnswer</strong></div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(item.Explanation))
+                    {
+                        <p class="explain"><strong>解析：</strong>@item.Explanation</p>
+                    }
+                    <div class="module-actions wrong-card-actions">
+                        <form method="post" asp-page-handler="Practice">
+                            <input type="hidden" name="questionId" value="@item.QuestionId" />
+                            <button class="button ghost" type="submit">再练这题 →</button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </div>
+    </div>
+</div>

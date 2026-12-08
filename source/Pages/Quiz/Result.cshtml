@@ -1,0 +1,173 @@
+@page
+@model WebSystem.Pages.QuizResultModel
+@using WebSystem.Services
+@{
+    var result = Model.Result!;
+    var accuracy = result.QuestionCount > 0 ? (int)Math.Round(result.CorrectCount * 100d / result.QuestionCount) : 0;
+    var wrongCount = Math.Max(0, result.QuestionCount - result.CorrectCount);
+}
+<div class="x-column quiz-pad quiz-result-page">
+    <div class="sticky-bar quiz-sticky-bar">
+        <div>
+            @if (result.IsPractice)
+            {
+                <h1>再练结果</h1>
+                <span>本次再练不计排名。交卷后才显示对错和解析；正式答题中答对后才会从错题记录中移出</span>
+            }
+            else
+            {
+                <h1>交卷结果</h1>
+                <span>@result.ModuleName · @result.SubmittedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") 提交</span>
+            }
+        </div>
+        @if (result.IsPractice)
+        {
+            <a class="button ghost" asp-page="/Quiz/Wrongs">返回错题记录</a>
+        }
+        else
+        {
+            <a class="button ghost" asp-page="/Quiz/Modules">返回模块</a>
+        }
+    </div>
+    <div class="quiz-canvas">
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <p class="quiz-error">@Model.Error</p>
+        }
+        <section class="score-hero">
+            <div class="score-hero-main">
+                <div class="score-ring-box @(accuracy >= 60 ? "is-pass" : "is-low")">
+                    <div class="score">@result.Score</div>
+                    <div class="score-max">/ @result.MaxScore 分</div>
+                </div>
+                <div class="score-hero-copy">
+                    <div class="score-hero-title-row">
+                        <strong>@(result.IsPractice ? "本次再练得分（不计排名）" : "本次得分")</strong>
+                        <span class="pill @(accuracy >= 60 ? "good" : "bad")">正确率 @accuracy%</span>
+                    </div>
+                    <div class="score-accuracy-bar" aria-hidden="true">
+                        <span class="score-accuracy-fill @(accuracy >= 60 ? "is-pass" : "is-low")" style="width: @accuracy%"></span>
+                    </div>
+                    <div class="module-stats">
+                        <span class="score-stat-chip">答对 <strong>@result.CorrectCount</strong> / @result.QuestionCount 题</span>
+                        <span class="score-stat-chip">答错 <strong class="@(wrongCount > 0 ? "is-wrong" : "")">@wrongCount</strong> 题</span>
+                        <span class="score-stat-chip">用时 <strong>@QuizRules.FormatDuration(result.StartedAt, result.SubmittedAt)</strong></span>
+                        @if (result.IsPractice)
+                        {
+                            <span class="score-stat-chip">不影响排行榜</span>
+                        }
+                        else
+                        {
+                            <span class="score-stat-chip">历史最高 <strong>@(result.ModuleBest?.ToString() ?? "—")</strong></span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="module-actions score-hero-actions">
+                @if (result.IsPractice)
+                {
+                    <form method="post" asp-page-handler="Retry">
+                        <input type="hidden" name="attempt" value="@result.AttemptId" />
+                        <button type="submit">再练一次</button>
+                    </form>
+                    <a class="button ghost" asp-page="/Quiz/Wrongs">返回错题记录</a>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Again">
+                        <input type="hidden" name="attempt" value="@result.AttemptId" />
+                        <button type="submit">再答一次</button>
+                    </form>
+                    <a class="button ghost" asp-page="/Quiz/Leaderboard" asp-route-board="@(result.ModuleCode == QuizRules.Mixed ? QuizRules.Total : result.ModuleCode)">查看排名</a>
+                }
+            </div>
+        </section>
+
+        @if (result.Items.Count > 0)
+        {
+            <div class="result-filter-bar" data-result-filter-bar>
+                <div class="result-filter-pills">
+                    <button type="button" class="result-filter-pill is-active" data-result-filter="all">全部题目 @result.Items.Count</button>
+                    <button type="button" class="result-filter-pill is-bad" data-result-filter="bad">仅看错题 @wrongCount</button>
+                    <button type="button" class="result-filter-pill is-ok" data-result-filter="ok">仅看答对 @result.CorrectCount</button>
+                </div>
+                <span class="result-filter-note">@(result.IsPractice ? "再练结果仅用于巩固复习" : "答错题目已自动同步至错题记录")</span>
+            </div>
+        }
+
+        <div class="result-list">
+            @foreach (var item in result.Items)
+            {
+                <article class="result-item @(item.Correct ? "ok" : "bad")" data-result-item data-result-state="@(item.Correct ? "ok" : "bad")">
+                    <div class="result-item-head">
+                        <div class="result-item-meta">
+                            <span class="result-order-badge">@item.Order.ToString("00")</span>
+                            <span class="result-meta-text">@item.ModuleName · @QuizRules.TypeName(item.QuestionType) · @item.Score 分</span>
+                        </div>
+                        @if (item.Correct)
+                        {
+                            <span class="result-status-pill is-ok">✓ 正确 +@item.Awarded 分</span>
+                        }
+                        else
+                        {
+                            <span class="result-status-pill is-bad">✕ 答错 0 分</span>
+                        }
+                    </div>
+                    <p class="q-stem">@item.Stem</p>
+                    @if (!string.IsNullOrEmpty(item.ImagePath))
+                    {
+                        <div class="q-image"><img src="@item.ImagePath" alt="题目配图" /></div>
+                    }
+                    @if (item.Choices.Count > 0)
+                    {
+                        <div class="q-options">
+                            @foreach (var choice in item.Choices)
+                            {
+                                var state = choice.Correct ? "correct" : choice.Selected ? "wrong" : "";
+                                var mark = choice.Correct && choice.Selected ? "✓ 你的答案"
+                                    : choice.Correct ? "✓ 正确答案"
+                                    : choice.Selected && item.QuestionType == "multiple" ? "✕ 多选错项"
+                                    : choice.Selected ? "✕ 你的错选" : "";
+                                <div class="quiz-option @state">
+                                    <span class="opt-key">@choice.Key</span>
+                                    <span class="opt-body">@choice.Body</span>
+                                    @if (mark.Length > 0)
+                                    {
+                                        <span class="opt-check">@mark</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.Explanation))
+                    {
+                        <div class="result-explain-box">
+                            <strong>解析</strong>
+                            <p class="explain">@item.Explanation</p>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        (() => {
+            const bar = document.querySelector("[data-result-filter-bar]");
+            if (!bar) return;
+            const buttons = [...bar.querySelectorAll("[data-result-filter]")];
+            const items = [...document.querySelectorAll("[data-result-item]")];
+            buttons.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const mode = btn.getAttribute("data-result-filter") || "all";
+                    buttons.forEach(b => b.classList.toggle("is-active", b === btn));
+                    items.forEach(item => {
+                        const state = item.getAttribute("data-result-state");
+                        item.hidden = mode !== "all" && state !== mode;
+                    });
+                });
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,119 @@
+@page "/Quiz"
+@model WebSystem.Pages.QuizHomeModel
+<div class="x-column quiz-pad quiz-home">
+    <div class="sticky-bar quiz-sticky-bar">
+        <div class="quiz-head-copy">
+            <h1>答题</h1>
+            <span class="quiz-head-badge">技能评测</span>
+        </div>
+        <div class="bar-actions">
+            <a class="button ghost" asp-page="/Quiz/Wrongs">错题记录 (@Model.Home.WrongTotal)</a>
+            <a class="button ghost" asp-page="/Quiz/Leaderboard">总榜 · 第 @Model.Home.Rank 名</a>
+            <a class="button" asp-page="/Quiz/Upload">上传题目</a>
+        </div>
+    </div>
+    <div class="quiz-canvas">
+        <div class="entry-grid">
+            <section class="entry-card is-primary-card">
+                <div class="entry-card-head">
+                    <div class="entry-icon tone-blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M8 8h8" /><path d="M8 12h8" /><path d="M8 16h5" /></svg>
+                    </div>
+                    <div class="entry-head-copy">
+                        <h2>答题</h2>
+                    </div>
+                </div>
+                <div class="entry-meta">
+                    @foreach (var module in Model.Home.Modules)
+                    {
+                        <span class="entry-stat-chip">
+                            <em>@module.Name</em>
+                            <strong>@(module.Best is int score ? $"{score} 分" : "尚未作答")</strong>
+                        </span>
+                    }
+                </div>
+                <a class="button entry-cta" asp-page="/Quiz/Modules">进入答题</a>
+            </section>
+            <section class="entry-card">
+                <div class="entry-card-head">
+                    <div class="entry-icon tone-amber" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 3 14.2 8.2 20 9l-4.2 3.8L17 19l-5-2.8L7 19l1.2-6.2L4 9l5.8-.8z" /></svg>
+                    </div>
+                    <div class="entry-head-copy">
+                        <h2>排行榜</h2>
+                    </div>
+                </div>
+                <div class="entry-meta">
+                    <span class="entry-stat-chip">
+                        <em>我的总榜</em>
+                        <strong>第 @Model.Home.Rank 名</strong>
+                    </span>
+                    <span class="entry-stat-chip">
+                        <em>合计积分</em>
+                        <strong>@Model.Home.TotalScore 分</strong>
+                    </span>
+                    <span class="entry-stat-chip is-wide">
+                        <em>距上一名</em>
+                        <strong>@(Model.Home.Rank <= 1 ? "已是第一" : $"差 {Model.Home.Gap} 分")</strong>
+                    </span>
+                </div>
+                <a class="button ghost entry-cta" asp-page="/Quiz/Leaderboard">查看排行榜</a>
+            </section>
+            <section class="entry-card">
+                <div class="entry-card-head">
+                    <div class="entry-icon tone-rose" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v5" /><path d="M12 16h.01" /></svg>
+                    </div>
+                    <div class="entry-head-copy">
+                        <h2>错题记录</h2>
+                    </div>
+                </div>
+                <div class="entry-meta">
+                    <span class="entry-stat-chip">
+                        <em>待复习</em>
+                        <strong>@Model.Home.WrongTotal 题</strong>
+                    </span>
+                    <span class="entry-stat-chip">
+                        <em>视觉</em>
+                        <strong>@Model.Home.WrongVision</strong>
+                    </span>
+                    <span class="entry-stat-chip">
+                        <em>编程</em>
+                        <strong>@Model.Home.WrongProgramming</strong>
+                    </span>
+                    <span class="entry-stat-chip">
+                        <em>硬件</em>
+                        <strong>@Model.Home.WrongHardware</strong>
+                    </span>
+                </div>
+                <a class="button ghost entry-cta" asp-page="/Quiz/Wrongs">查看错题</a>
+            </section>
+            <section class="entry-card">
+                <div class="entry-card-head">
+                    <div class="entry-icon tone-emerald" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 16V5" /><path d="M7 10l5-5 5 5" /><path d="M5 19h14" /></svg>
+                    </div>
+                    <div class="entry-head-copy">
+                        <h2>上传题目</h2>
+                    </div>
+                </div>
+                <div class="entry-meta">
+                    <span class="entry-stat-chip">
+                        <em>待审核</em>
+                        <strong>@Model.Home.Pending</strong>
+                    </span>
+                    <span class="entry-stat-chip">
+                        <em>已通过</em>
+                        <strong>@Model.Home.Approved</strong>
+                    </span>
+                    <span class="entry-stat-chip is-wide">
+                        <em>已驳回</em>
+                        <strong>@Model.Home.Rejected</strong>
+                    </span>
+                </div>
+                <a class="button ghost entry-cta" asp-page="/Quiz/Upload">去上传</a>
+            </section>
+        </div>
+        <p class="quiz-foot">尽信书，不如无书 —— 孟子</p>
+    </div>
+</div>
