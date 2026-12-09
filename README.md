@@ -2,6 +2,8 @@
 
 [![.NET Build & Test](https://github.com/PolarisNi/WebSystem/actions/workflows/dotnet.yml/badge.svg)](https://github.com/PolarisNi/WebSystem/actions/workflows/dotnet.yml)
 
+**English** | [简体中文](README.zh-CN.md)
+
 An ASP.NET Core 8 / Razor Pages intranet platform that combines a forum and
 announcement board, a document center with in-browser spreadsheet editing,
 real-time chat, and a quiz module — built for a small engineering team that
@@ -69,15 +71,6 @@ dotnet test tests/WebSystem.Tests/WebSystem.Tests.csproj
   (design in `docs/superpowers/`)
 - AI-assisted log and document summarization
 
----
+## License
 
-# WebSystem — 内网论坛 / 知识库 / 文档平台
-
-ASP.NET Core 8 / Razor Pages 内网站点：论坛与公告、带在线表格编辑的文档中心、
-实时聊天、答题模块，面向小团队的日常协作。
-
-- 业务代码在 `source/`，数据库脚本在 `database/`，测试在 `tests/WebSystem.Tests/`
-- 本地检查：`dotnet test tests/WebSystem.Tests/WebSystem.Tests.csproj`
-- 部署与离线发布流程见 `README_离线发布流程.md`，升级说明见 `docs/upgrade-notes.md`
-- 默认管理员（工号 `000001`）由 `database/02_SeedDefaultAdmin.sql` 初始化，
-  首次登录后请立即修改默认密码
+[MIT](LICENSE)
