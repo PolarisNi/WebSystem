@@ -1,5 +1,7 @@
 # WebSystem — Intranet Forum, Knowledge Base & Document Platform
 
+[![.NET Build & Test](https://github.com/PolarisNi/WebSystem/actions/workflows/dotnet.yml/badge.svg)](https://github.com/PolarisNi/WebSystem/actions/workflows/dotnet.yml)
+
 An ASP.NET Core 8 / Razor Pages intranet platform that combines a forum and
 announcement board, a document center with in-browser spreadsheet editing,
 real-time chat, and a quiz module — built for a small engineering team that
