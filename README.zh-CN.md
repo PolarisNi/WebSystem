@@ -62,7 +62,6 @@ dotnet test tests/WebSystem.Tests/WebSystem.Tests.csproj
 
 ## 路线图
 
-- 基于 ONLYOFFICE 的文档编辑（JWT 签名编辑会话，设计见 `docs/superpowers/`）
 - AI 辅助的日志与文档摘要
 
 ## 许可证

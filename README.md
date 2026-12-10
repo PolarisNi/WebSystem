@@ -67,8 +67,6 @@ dotnet test tests/WebSystem.Tests/WebSystem.Tests.csproj
 
 ## Roadmap
 
-- ONLYOFFICE-based document editing with JWT-signed editor sessions
-  (design in `docs/superpowers/`)
 - AI-assisted log and document summarization
 
 ## License
