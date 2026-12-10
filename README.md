@@ -4,39 +4,32 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-An ASP.NET Core 8 / Razor Pages intranet platform that combines a forum and
-announcement board, a document center with in-browser spreadsheet editing,
-real-time chat, and a quiz module — built for a small engineering team that
-needs one place for posts, documents, and day-to-day collaboration.
+An ASP.NET Core 8 / Razor Pages intranet platform for a small team: forum posts and announcements, a document center with in-browser spreadsheet editing, real-time chat, and a quiz module.
 
 ## Features
 
-- **Forum & announcements** — posts with images/files, announcements, comments
-- **Document center** — document management with per-document permissions
-  and collaborator invites, search by title/creator/tag/date, and
-  spreadsheet editing in the browser (Luckysheet)
-- **Real-time chat** — SignalR-based chat with mentions and presence
-- **Quiz module** — question banks, timed quizzes, leaderboards
-- **Accounts & permissions** — cookie auth, roles, per-document ACLs,
-  PBKDF2 password hashing
-- **Deployment tooling** — SQL Server schema scripts, IIS / Windows Service
-  install scripts, offline publish workflow
+- **Forum & announcements**: posts with images and file attachments, announcements, polls, likes on posts and comments, notifications
+- **Document center**: collaborator invites, search by title / creator / tag / date, spreadsheet editing in the browser (Luckysheet) with live cell-edit updates, spreadsheet export (.xls), chunked large-file upload
+- **Real-time chat**: SignalR-based group and private chat with @mentions, presence, attachments, message forwarding, recall, read receipts, and search
+- **Quiz module**: question banks (Excel import, user-submitted questions with review), timed quizzes, leaderboards, wrong-answer review
+- **Accounts & permissions**: cookie auth, roles, per-document ACLs, PBKDF2 password hashing, admin backend for users, announcements, and quiz settings
+- **Deployment tooling**: SQL Server schema scripts, IIS / Windows Service install scripts, offline publish workflow
 
 ## Tech stack
 
 - .NET 8, ASP.NET Core Razor Pages, SignalR
 - SQL Server (Microsoft.Data.SqlClient, hand-written data layer)
-- xUnit tests (`tests/WebSystem.Tests`)
-- Vanilla JS front end (Bootstrap, Luckysheet, CodeMirror)
+- xUnit tests, 76 cases (`tests/WebSystem.Tests`)
+- Vanilla JS front end (Luckysheet, CodeMirror, highlight.js)
 
 ## Quick start
 
-Prerequisites: .NET 8 SDK and SQL Server (LocalDB works for development).
+Prerequisites: .NET 8 SDK and SQL Server, on Windows (the project targets win-x64).
 
 ```bash
-# 1. Create the database and schema
-#    Run database/01_CreateDatabaseAndTables.sql, then 02_SeedDefaultAdmin.sql
-#    (04_AddQuiz.sql / 05_AddChat.sql add the quiz and chat schemas)
+# 1. Database: created automatically on first startup (DbInitializer,
+#    including the default admin); database/*.sql are the same scripts
+#    for manual or offline setup
 
 # 2. Configure the connection string if needed
 #    source/appsettings.json -> ConnectionStrings:Default
@@ -55,20 +48,18 @@ dotnet test tests/WebSystem.Tests/WebSystem.Tests.csproj
 > after first login, and do not expose an unmodified seed to a network you
 > do not control.
 
+Deployment and the offline publish workflow are described in `README_离线发布流程.md`; upgrade notes are in `docs/upgrade-notes.md`.
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `source/` | Web application (Pages, Hubs, Services, Data) |
+| `source/` | Web application (Pages, Hubs, Services, Data, wwwroot) |
 | `database/` | SQL Server schema and seed scripts |
 | `tests/WebSystem.Tests/` | xUnit test project |
 | `tools/` | IIS / Windows Service install and start scripts |
 | `docs/` | Design notes, upgrade notes, spreadsheet review |
-| `source/deployment/` | Offline deployment package notes |
-
-## Roadmap
-
-- AI-assisted log and document summarization
+| `source/deployment/` | Offline deployment package (SQL copies, install scripts, notes) |
 
 ## License
 

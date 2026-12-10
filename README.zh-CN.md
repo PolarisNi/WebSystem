@@ -4,33 +4,31 @@
 
 [English](README.md) | **简体中文**
 
-ASP.NET Core 8 / Razor Pages 内网平台：论坛与公告、带在线表格编辑的文档中心、
-实时聊天、答题模块，面向小团队的日常协作——发帖、文档、沟通都收在一处。
+ASP.NET Core 8 / Razor Pages 内网平台，面向小团队日常协作：论坛发帖与公告、带在线表格编辑的文档中心、实时聊天、答题模块。
 
 ## 功能
 
-- **论坛与公告** — 支持图片/附件的发帖、公告、评论
-- **文档中心** — 文档管理带逐文档权限与协作者邀请，可按标题/创建人/标签/日期搜索，浏览器内在线编辑表格（Luckysheet）
-- **实时聊天** — 基于 SignalR，支持 @ 提醒与在线状态
-- **答题模块** — 题库、限时答题、排行榜
-- **账号与权限** — Cookie 登录、角色、按文档授权（ACL）、PBKDF2 密码哈希
-- **部署工具** — SQL Server 建表脚本、IIS / Windows 服务安装脚本、离线发布流程
+- **论坛与公告**：支持图片/附件的发帖、公告、投票、帖子与评论点赞、通知
+- **文档中心**：协作者邀请，可按标题/创建人/标签/日期搜索，浏览器内在线编辑表格（Luckysheet，单元格编辑实时同步），支持表格导出（.xls）、大文件分片上传
+- **实时聊天**：基于 SignalR 的群聊与私聊，支持 @ 提醒、在线状态、附件、消息转发、撤回、已读回执与搜索
+- **答题模块**：题库（Excel 导入、用户交题审核）、限时答题、排行榜、错题回顾
+- **账号与权限**：Cookie 登录、角色、按文档授权（ACL）、PBKDF2 密码哈希，含用户/公告/答题配置管理后台
+- **部署工具**：SQL Server 建表脚本、IIS / Windows 服务安装脚本、离线发布流程
 
 ## 技术栈
 
 - .NET 8、ASP.NET Core Razor Pages、SignalR
 - SQL Server（Microsoft.Data.SqlClient，手写数据层）
-- xUnit 测试（`tests/WebSystem.Tests`）
-- 原生 JS 前端（Bootstrap、Luckysheet、CodeMirror）
+- xUnit 测试 76 个用例（`tests/WebSystem.Tests`）
+- 原生 JS 前端（Luckysheet、CodeMirror、highlight.js）
 
 ## 快速开始
 
-前置条件：.NET 8 SDK 和 SQL Server（开发可用 LocalDB）。
+前置条件：.NET 8 SDK 和 SQL Server，Windows 环境（项目目标为 win-x64）。
 
 ```bash
-# 1. 创建数据库与表结构
-#    依次运行 database/01_CreateDatabaseAndTables.sql、02_SeedDefaultAdmin.sql
-#    （04_AddQuiz.sql / 05_AddChat.sql 补答题与聊天表结构）
+# 1. 数据库：首次启动自动建库建表并初始化默认管理员（DbInitializer）；
+#    database/*.sql 为同一套脚本，供手动/离线部署
 
 # 2. 按需修改连接串
 #    source/appsettings.json -> ConnectionStrings:Default
@@ -53,16 +51,12 @@ dotnet test tests/WebSystem.Tests/WebSystem.Tests.csproj
 
 | 路径 | 内容 |
 |---|---|
-| `source/` | Web 应用（Pages、Hubs、Services、Data） |
+| `source/` | Web 应用（Pages、Hubs、Services、Data、wwwroot） |
 | `database/` | SQL Server 建表与种子脚本 |
 | `tests/WebSystem.Tests/` | xUnit 测试项目 |
 | `tools/` | IIS / Windows 服务安装与启动脚本 |
 | `docs/` | 设计说明、升级说明、表格评审 |
-| `source/deployment/` | 离线部署包说明 |
-
-## 路线图
-
-- AI 辅助的日志与文档摘要
+| `source/deployment/` | 离线部署包（SQL 副本、安装脚本、说明） |
 
 ## 许可证
 
