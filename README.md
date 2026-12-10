@@ -12,8 +12,9 @@ needs one place for posts, documents, and day-to-day collaboration.
 ## Features
 
 - **Forum & announcements** — posts with images/files, announcements, comments
-- **Document center** — document management with permissions, versioning,
-  audit trail, and spreadsheet editing in the browser (Luckysheet)
+- **Document center** — document management with per-document permissions
+  and collaborator invites, search by title/creator/tag/date, and
+  spreadsheet editing in the browser (Luckysheet)
 - **Real-time chat** — SignalR-based chat with mentions and presence
 - **Quiz module** — question banks, timed quizzes, leaderboards
 - **Accounts & permissions** — cookie auth, roles, per-document ACLs,
